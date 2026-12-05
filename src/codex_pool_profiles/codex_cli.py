@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 from threading import Lock, Thread
 
+from .profiles import Profiles
+from .terminal import ProjectTerminal
+
 _KEYRING_CONFIG = 'cli_auth_credentials_store="keyring"'
 _COMMAND_TIMEOUT = 10
 _BROWSER_LOGIN_TIMEOUT = 600
@@ -160,10 +163,20 @@ class CodexCLI:
     _active_login: tuple[Path, subprocess.Popen[bytes]] | None = None
 
     def __init__(self, path: str | None = None) -> None:
+        self._terminal = ProjectTerminal()
         self._path = path
         self._command = _cli_command(path)
         self._browser_login: subprocess.Popen[bytes] | None = None
         self._browser_login_closed = False
+
+    @property
+    def executable_override(self) -> str | None:
+        if self._path is None:
+            return None
+        if self._command:
+            return self._command[0]
+        path = os.path.expanduser(self._path)
+        return os.path.abspath(path) if os.path.dirname(path) else path
 
     def _ensure_command(self) -> bool:
         if not self._command:
@@ -237,7 +250,8 @@ class CodexCLI:
         return "started"
 
     def close(self) -> None:
-        """Stop a pending browser login initiated by this bridge instance."""
+        """Stop pending dialogs and browser login initiated by this bridge instance."""
+        self._terminal.close()
         with CodexCLI._login_lock:
             self._browser_login_closed = True
             if self._browser_login is not None:
@@ -298,6 +312,16 @@ class CodexCLI:
                 return _MISSING_EXECUTABLE
             except (OSError, subprocess.TimeoutExpired):
                 return 1
+
+    def open_terminal(self, profiles: Profiles, identifier: str) -> str:
+        """Ask the user for a local project before opening the profile."""
+        if not self._ensure_command():
+            return "missing_cli"
+        home = profiles.codex_home(identifier)
+        return self._terminal.open(
+            profiles.data_dir, identifier, self._args(),
+            _profile_environment(home.resolve(), self._command[0]),
+        )
 
     def run(self, home: Path, directory: Path | None = None) -> int:
         """Open interactive Codex from a directory chosen in the terminal."""

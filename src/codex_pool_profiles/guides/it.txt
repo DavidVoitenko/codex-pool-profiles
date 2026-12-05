@@ -1,18 +1,25 @@
-Profili Codex Pool
-==================
+Codex Pool Profiles
+===================
 
-Gestisci i profili locali di Codex CLI e seleziona esplicitamente un progetto OpenAI API. Ogni profilo ha una propria home di Codex. Per accedere, installa separatamente la CLI ufficiale di Codex.
+Tieni separate le sessioni personali e di lavoro di Codex in profili distinti. Puoi anche scegliere quale progetto OpenAI Platform gestisce ogni richiesta tramite il gateway locale.
 
-Installazione e avvio
----------------------
-Scarica ed estrai l'archivio della release per il tuo sistema operativo e processore. Su macOS apri `Start.command`, su Windows `codex-pool.exe` oppure su Linux `codex-pool`. Per installare dai sorgenti, usa Python 3.11 o versioni successive ed esegui `python -m pip install .` in un ambiente virtuale.
+Apri e crea un profilo
+----------------------
+Scegli sistema operativo e CPU su https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. Su macOS, estrai lo ZIP e apri Codex Pool Profiles.app. Su Windows, apri il file EXE scaricato. Su Linux, estrai l’archivio ed esegui codex-pool. Per installare dai sorgenti e consultare i comandi da terminale, usa la guida tecnica completa: https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt.
 
-  codex-pool serve --open
+L’app apre un pannello locale nel browser predefinito. Scegli la lingua, inserisci un nome per il profilo, ad esempio Lavoro, e seleziona Crea profilo. Puoi creare profili prima di accedere. Se il browser non si apre, esegui codex-pool panel-link per ottenere il link privato al pannello. Conservalo su questo dispositivo.
 
-Crea un profilo e usa Sign in per aprire il flusso ufficiale nel browser. Esegui `codex-pool status PROFILE_ID` per controllare un profilo. Se il browser non si apre, esegui `codex-pool panel-link` da un terminale attendibile. Se hai configurato una directory dei profili personalizzata, usa lo stesso `--data-dir` prima di ogni sottocomando. Mantieni il link privato del pannello su questo dispositivo. Le directory dei profili esistenti restano locali.
+Usa un profilo con Codex
+------------------------
+Installa la CLI ufficiale di Codex da https://learn.chatgpt.com/docs/codex/cli. Seleziona Accedi nel profilo e completa la procedura ufficiale nel browser. Seleziona Controlla lo stato di accesso per confermare. Seleziona Apri Codex e scegli la cartella del progetto. Su Linux, questa operazione richiede un selettore di file e un emulatore di terminale compatibili. Puoi anche espandere Usa in un terminale ed eseguire il comando dalla cartella del progetto. Ogni profilo ha una directory Codex separata.
 
-Collega un client API
---------------------
-  codex-pool connection
+Per avviare direttamente una sessione terminale, esegui codex-pool serve --open nel terminale. Se necessario, il comando aprirà anche il pannello.
 
-Imposta una chiave di sessione nel pannello oppure indica la variabile d'ambiente che contiene la chiave API del progetto OpenAI Platform scelto. Usa l'endpoint locale stampato e il token bearer con `X-Codex-Pool-Profile` impostato sull'ID di quel profilo. Il gateway supporta `GET /v1/models` e `POST /v1/responses` senza streaming. L'uso dell'API viene addebitato al progetto scelto. Dopo aver riaperto il pannello, recupera nuovamente la connessione attuale. Non inserire il token locale nei log condivisi.
+Collega un client dell’API OpenAI
+---------------------------------
+Apri Gateway API locale. Scegli un profilo e imposta una chiave API di sessione per il relativo progetto OpenAI Platform, oppure configura il nome di una variabile d’ambiente che contiene la chiave. La chiave di sessione resta in memoria finché non la cancelli o chiudi l’app. Esegui codex-pool connection mentre il pannello è aperto per ottenere l’URL base e il token bearer locale. Imposta entrambi nel client e assegna a X-Codex-Pool-Profile l’ID del profilo scelto.
+
+Il gateway supporta GET /v1/models e POST /v1/responses senza streaming. L’uso dell’API viene addebitato al progetto scelto e usa la relativa chiave di progetto. Quando riapri l’app, recupera di nuovo i dati di connessione. Conserva il token locale su questo dispositivo.
+
+La guida tecnica spiega come eseguire questi comandi da un’app scaricata e come verificare i download:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

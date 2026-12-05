@@ -1,18 +1,135 @@
-Codex Pool Profiles
+CODEX POOL PROFILES
 ===================
 
-स्थानीय Codex CLI प्रोफ़ाइल प्रबंधित करें और OpenAI API प्रोजेक्ट स्पष्ट रूप से चुनें। हर प्रोफ़ाइल का अपना Codex home होता है। Sign in के लिए आधिकारिक Codex CLI अलग से इंस्टॉल करें।
+Codex CLI प्रोफ़ाइलों और OpenAI Platform प्रोजेक्ट का स्थानीय प्रबंधक। काम और निजी सत्रों के लिए अलग Codex home रखें और स्थानीय गेटवे इस्तेमाल करते समय API प्रोजेक्ट चुनें।
 
-इंस्टॉल करें और खोलें
+15 भाषाओं में डाउनलोड और त्वरित शुरुआत:
+  https://github.com/DavidVoitenko/codex-pool-profiles
+
+रिलीज़ डाउनलोड:
+  https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
+
+डाउनलोड किया ऐप खोलें
+---------------------
+macOS: Apple Silicon (arm64) या Intel (x64) चुनें। ZIP निकालें और Codex Pool Profiles.app खोलें।
+
+Windows: Settings > System > About में System type देखें। x64 या ARM64 डेस्कटॉप EXE चुनकर खोलें।
+
+Linux: x86_64 के लिए x64 या aarch64 के लिए ARM64 चुनें। tar.gz आर्काइव निकालें और codex-pool executable चलाएँ।
+
+डेस्कटॉप ऐप आपके डिफ़ॉल्ट ब्राउज़र में स्थानीय पैनल खोलता है। भाषा चुनें, Work जैसा प्रोफ़ाइल नाम दर्ज करें और प्रोफ़ाइल बनाएँ चुनें। Codex में साइन इन किए या API key सेट किए बिना प्रोफ़ाइल बना सकते हैं।
+
+Windows executable पर प्रकाशक का हस्ताक्षर नहीं है और macOS ऐप notarized नहीं है। Windows SmartScreen या macOS Gatekeeper डाउनलोड के बारे में चेतावनी दे सकते हैं। रिलीज़ पेज पर SHA256SUMS से इसकी पुष्टि करें और डाउनलोड किया सॉफ़्टवेयर चलाने के लिए अपने डिवाइस के नियमों का पालन करें। अपने OS के लिए कमांड चलाएँ और FILE की जगह डाउनलोड किए आर्काइव या executable का नाम रखें। बनी हुई hash की तुलना उसी फ़ाइल की प्रविष्टि से करें।
+
+  macOS:    shasum -a 256 "FILE"
+  Linux:    sha256sum "FILE"
+  Windows:  Get-FileHash "FILE" -Algorithm SHA256     (PowerShell)
+
+टर्मिनल से कमांड चलाएँ
+----------------------
+नीचे के उदाहरण codex-pool का उपयोग करते हैं, जो Python पैकेज इंस्टॉल करने के बाद PATH पर उपलब्ध होता है। डाउनलोड किए ऐप के साथ अपने सिस्टम के अनुरूप कमांड इस्तेमाल करें। इन उदाहरणों में connection सबकमांड है:
+
+  macOS:    "./Codex Pool Profiles.app/Contents/MacOS/Codex Pool Profiles" connection
+  Linux:    ./codex-pool connection
+  Windows:  .\codex-pool-cli-windows-x64.exe connection   (PowerShell, x64)
+            .\codex-pool-cli-windows-arm64.exe connection (PowerShell, ARM64)
+
+मौजूदा डायरेक्टरी के सापेक्ष पाथ या पूरा पाथ इस्तेमाल करें। Windows पर रिलीज़ पेज से मेल खाता CLI executable अलग से डाउनलोड करें। connection या panel-link चलाते समय डेस्कटॉप पैनल चालू रखें। ब्राउज़र न खुले तो codex-pool panel-link चलाएँ और उसी डिवाइस पर दिखाया गया निजी URL खोलें।
+
+ऐप अपडेट करने के लिए पैनल में स्थानीय सर्वर रोकें, फिर नया डाउनलोड खोलें। टर्मिनल से शुरू किए इंस्टेंस को Ctrl+C से भी रोका जा सकता है।
+
+सोर्स से इंस्टॉल करें
 --------------------
-अपने सिस्टम और CPU के लिए रिलीज़ आर्काइव डाउनलोड करके निकालें। macOS पर `Start.command`, Windows पर `codex-pool.exe`, या Linux पर `codex-pool` खोलें। सोर्स इंस्टॉल के लिए Python 3.11 या नया लेकर वर्चुअल एनवायरनमेंट में `python -m pip install .` चलाएँ।
+Python 3.11 या नया इस्तेमाल करें। रिपॉज़िटरी क्लोन करें, उसमें जाएँ और वर्चुअल एनवायरनमेंट बनाएँ:
 
+  git clone https://github.com/DavidVoitenko/codex-pool-profiles.git
+  cd codex-pool-profiles
+  python -m venv .venv
+
+अपने shell के लिए एनवायरनमेंट सक्रिय करें:
+
+  macOS/Linux:  source .venv/bin/activate
+  Windows:      .\.venv\Scripts\Activate.ps1    (PowerShell)
+
+फिर इंस्टॉल करें और पैनल खोलें:
+
+  python -m pip install .
   codex-pool serve --open
 
-प्रोफ़ाइल बनाएँ और आधिकारिक ब्राउज़र साइन-इन खोलने के लिए Sign in चुनें। प्रोफ़ाइल जाँचने के लिए `codex-pool status PROFILE_ID` चलाएँ। ब्राउज़र न खुले, तो भरोसेमंद टर्मिनल में `codex-pool panel-link` चलाएँ। कस्टम डायरेक्टरी हो तो हर सबकमांड से पहले वही `--data-dir` दें। निजी पैनल लिंक इसी डिवाइस पर रखें। प्रोफ़ाइल डायरेक्टरियाँ स्थानीय रहती हैं।
+pip से प्रोजेक्ट का wheel भी इंस्टॉल कर सकते हैं। सोर्स checkout में Start.command (macOS), Start.cmd (Windows) और Start.sh (Linux) हैं। Linux पर, अगर फ़ाइल मैनेजर shell script नहीं खोलता, तो टर्मिनल में ./Start.sh चलाएँ।
+
+Codex के साथ प्रोफ़ाइल इस्तेमाल करें
+-----------------------------------
+साइन इन करने से पहले आधिकारिक Codex CLI इंस्टॉल करें:
+  https://learn.chatgpt.com/docs/codex/cli
+
+प्रोफ़ाइल बनाएँ और साइन इन करें चुनें। आधिकारिक ब्राउज़र प्रक्रिया पूरी करें और साइन-इन स्थिति जाँचें चुनें। Codex खोलें चुनें और टर्मिनल में प्रोफ़ाइल शुरू करने के लिए प्रोजेक्ट फ़ोल्डर चुनें। Linux पर संगत फ़ाइल चयनकर्ता और टर्मिनल एमुलेटर आवश्यक हैं। चुनी हुई प्रोफ़ाइल के कमांड देखने के लिए टर्मिनल में इस्तेमाल करें खोलें। उदाहरण के लिए, अपने प्रोजेक्ट डायरेक्टरी से:
+
+  codex-pool run work
+
+अगर ऐप किसी दूसरी डायरेक्टरी से चलाते हैं तो --cwd इस्तेमाल करें:
+
+  codex-pool run work --cwd "PROJECT_DIR"
+
+work की जगह प्रोफ़ाइल ID दें। टर्मिनल से प्रोफ़ाइल बनाने और साइन इन करने के लिए:
+
+  codex-pool add work --label Work
+  codex-pool login work
+  codex-pool status work
+
+हर प्रोफ़ाइल का अपना CODEX_HOME होता है। Codex उसके क्रेडेंशियल सिस्टम keyring में रखता है; इसकी उपलब्धता सिस्टम और इंस्टॉल किए CLI पर निर्भर करती है। अगर आपका खाता या संगठन अनुमति देता है, तो login --device-auth विकल्प इंटरैक्टिव टर्मिनल से आधिकारिक device flow इस्तेमाल करता है।
+
+अगर पैनल को आधिकारिक CLI नहीं मिलता, तो serve सबकमांड से पहले कस्टम executable पाथ देकर शुरू करें, या पैनल शुरू करने वाले एनवायरनमेंट में CODEX_POOL_CLI सेट करें:
+
+  codex-pool --codex-path "PATH_TO_CODEX" serve --open
+
+CLI पाथ, पोर्ट या एनवायरनमेंट बदलने से पहले चलता हुआ पैनल रोकें।
+
+निजी प्रोफ़ाइल डायरेक्टरी इस्तेमाल करें
+--------------------------------------
+डिफ़ॉल्ट डेटा फ़ोल्डर आपके यूज़र खाते के अंतर्गत होता है:
+
+  macOS:    ~/Library/Application Support/Codex Pool Profiles
+  Windows:  %LOCALAPPDATA%\Codex Pool Profiles
+  Linux:    $XDG_DATA_HOME/codex-pool-profiles
+            या ~/.local/share/codex-pool-profiles
+
+इसे बदलने के लिए हर सबकमांड से पहले --data-dir दें। सोर्स checkout और साझा फ़ोल्डरों से बाहर निजी स्थानीय फ़ोल्डर चुनें। पोर्ट 0 अपने आप खाली स्थानीय पोर्ट चुनता है।
+
+  codex-pool --data-dir "PRIVATE_DIR" --port 0 serve --open
+  codex-pool --data-dir "PRIVATE_DIR" panel-link
+  codex-pool --data-dir "PRIVATE_DIR" connection
 
 API क्लाइंट कनेक्ट करें
 ----------------------
+Codex साइन-इन और OpenAI API गेटवे अलग क्रेडेंशियल इस्तेमाल करते हैं। पैनल में स्थानीय API गेटवे खोलें। प्रोफ़ाइल चुनें और इच्छित OpenAI Platform प्रोजेक्ट के लिए सेशन API key सेट करें। key हटाने या ऐप रोकने तक सेशन key मेमोरी में रहती है।
+
+बार-बार इस्तेमाल के लिए, प्रोजेक्ट key वाली एनवायरनमेंट वेरिएबल का नाम सेट कर सकते हैं। मान उस टर्मिनल में सेट करें जो पैनल शुरू करेगा। सेशन key को प्राथमिकता मिलती है। इसे हटाने पर एनवायरनमेंट वेरिएबल सेटिंग बहाल होती है।
+
+पैनल चालू होने पर कनेक्शन विवरण लें:
+
   codex-pool connection
 
-पैनल में सेशन की सेट करें या चुने हुए OpenAI Platform प्रोजेक्ट की API key वाली एनवायरनमेंट वेरिएबल का नाम दें। स्थानीय endpoint और bearer token इस्तेमाल करें और `X-Codex-Pool-Profile` को प्रोफ़ाइल ID पर सेट करें। गेटवे `GET /v1/models` और बिना स्ट्रीमिंग वाला `POST /v1/responses` सपोर्ट करता है। API बिल चुने हुए प्रोजेक्ट को जाता है। पैनल फिर खोलने के बाद मौजूदा कनेक्शन जानकारी लें। टोकन साझा लॉग में न रखें।
+अपने क्लाइंट का base URL लौटाए गए base_url पर सेट करें। api_key को स्थानीय bearer token की तरह इस्तेमाल करें और चुनी हुई प्रोफ़ाइल ID के साथ X-Codex-Pool-Profile भेजें। पैनल फिर शुरू करने के बाद मौजूदा मान लें। टोकन और निजी पैनल लिंक इसी डिवाइस पर रखें। Windows पर runtime कनेक्शन स्थिति यूज़र-स्तर के DPAPI से सुरक्षित रहती है।
+
+नीचे PORT और LOCAL_TOKEN बदलें तथा work की जगह अपनी प्रोफ़ाइल ID दें। Windows PowerShell में इन कमांड के लिए curl.exe इस्तेमाल करें।
+
+  curl "http://127.0.0.1:PORT/v1/models" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work"
+
+उपलब्ध Responses मॉडल चुनें और examples/response.json में नमूना model ID बदलें। ऐप डाउनलोड किया हो तो यह उदाहरण सोर्स रिपॉज़िटरी से कॉपी कर सकते हैं। Responses API अनुरोध पर OpenAI Platform शुल्क लग सकता है:
+
+  curl "http://127.0.0.1:PORT/v1/responses" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work" -H "Content-Type: application/json" --data-binary "@examples/response.json"
+
+स्थानीय गेटवे GET /v1/models और बिना स्ट्रीमिंग वाला POST /v1/responses देता है। पूरे अनुरोध में वही प्रोफ़ाइल इस्तेमाल होती है और चुने हुए प्रोजेक्ट के लिए 429 जैसे upstream status code आगे भेजे जाते हैं।
+
+भाषाएँ, परीक्षण और लिंक
+-----------------------
+टर्मिनल में रूसी त्वरित शुरुआत पढ़ने के लिए codex-pool guide ru चलाएँ। पैनल और गाइड en, ru, uk, es, pt, de, fr, it, pl, nl, sv, tr, hi, fil और id का समर्थन करते हैं।
+
+सोर्स checkout से offline test suite चलाने के लिए python -m unittest discover -s tests चलाएँ।
+
+Codex authentication: https://learn.chatgpt.com/docs/auth
+OpenAI project keys: https://platform.openai.com/api-keys
+समस्या रिपोर्ट करें: https://github.com/DavidVoitenko/codex-pool-profiles/issues
+
+MIT लाइसेंस। Davyd Voitenko द्वारा प्रकाशित। Codex Pool Profiles एक स्वतंत्र प्रोजेक्ट है। आधिकारिक Codex CLI और API OpenAI संचालित करता है।

@@ -1,18 +1,25 @@
 Codex Pool Profiles
 ===================
 
-Yerel Codex CLI profillerini yönetin ve bir OpenAI API projesini açıkça seçin. Her profilin kendine ait bir Codex ana dizini vardır. Sign in özelliğini kullanmak için resmi Codex CLI'ı ayrıca yükleyin.
+İş ve kişisel Codex oturumlarını ayrı profillerde tutun. Yerel ağ geçidi üzerinden her API isteğini hangi OpenAI Platform projesinin işleyeceğini de seçebilirsiniz.
 
-Kurulum ve açılış
------------------
-İşletim sisteminize ve işlemcinize uygun sürüm arşivini indirip çıkarın. macOS'te `Start.command`, Windows'ta `codex-pool.exe`, Linux'ta `codex-pool` dosyasını açın. Kaynaktan kurulum için Python 3.11 veya üzeri gerekir; sanal ortamda `python -m pip install .` komutunu çalıştırın.
+Uygulamayı açın ve profil oluşturun
+-----------------------------------
+İşletim sisteminizi ve işlemcinizi https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest adresinden seçin. macOS'ta ZIP dosyasını çıkarın ve Codex Pool Profiles.app uygulamasını açın. Windows'ta indirilen EXE dosyasını açın. Linux'ta arşivi çıkarın ve codex-pool komutunu çalıştırın. Kaynak koddan kurulum için GitHub'daki teknik kılavuzu izleyin, ardından şu komutla başlatın:
 
   codex-pool serve --open
 
-Bir profil oluşturun ve resmi tarayıcı akışını açmak için Sign in özelliğini kullanın. Profili denetlemek için `codex-pool status PROFILE_ID` komutunu çalıştırın. Tarayıcı açılmazsa güvendiğiniz bir terminalden `codex-pool panel-link` komutunu çalıştırın. Özel bir profil dizini yapılandırdıysanız her alt komuttan önce aynı `--data-dir` değerini kullanın. Özel panel bağlantısını bu cihazda saklayın. Mevcut profil dizinleri yerel kalır.
+Uygulama varsayılan tarayıcınızda yerel bir panel açar. Dilinizi seçin, İş gibi bir profil adı girin ve Profil oluştur'u seçin. Oturum açmadan da profil oluşturabilirsiniz. Tarayıcı açılmazsa özel panel bağlantısını almak için codex-pool panel-link komutunu çalıştırın. Bağlantıyı bu cihazda saklayın.
 
-Bir API istemcisi bağlayın
--------------------------
-  codex-pool connection
+Codex'i bir profille kullanın
+-----------------------------
+Resmî Codex CLI'ı https://learn.chatgpt.com/docs/codex/cli adresinden yükleyin. Profilinizde Oturum aç'ı seçin ve resmî tarayıcı akışını tamamlayın. Doğrulamak için Oturum açma durumunu kontrol et'i seçin. Codex'i aç'ı seçip proje klasörünüzü belirleyin. Linux'ta bu işlem uyumlu bir dosya seçici ve terminal öykünücüsü gerektirir. Terminalde kullan bölümünü genişletip komutu proje klasörünüzden de çalıştırabilirsiniz. Her profilin ayrı bir Codex ana dizini vardır.
 
-Panelde bir oturum anahtarı ayarlayın veya seçtiğiniz OpenAI Platform projesinin API anahtarını içeren ortam değişkeninin adını belirtin. Yazdırılan yerel uç noktayı ve bearer token'ı kullanın; `X-Codex-Pool-Profile` değerini ilgili profil kimliği olarak ayarlayın. Ağ geçidi `GET /v1/models` ve akışsız `POST /v1/responses` isteklerini destekler. API kullanımı seçilen projeye faturalandırılır. Paneli yeniden açtıktan sonra geçerli bağlantı bilgilerini tekrar alın. Yerel token'ı paylaşılan günlüklerden uzak tutun.
+OpenAI API istemcisi bağlayın
+-----------------------------
+Yerel API ağ geçidi'ni açın. Bir profil seçip o profilin OpenAI Platform projesi için oturum API anahtarı ayarlayın veya anahtarı içeren ortam değişkeninin adını belirtin. Oturum anahtarı siz temizleyene ya da uygulamayı durdurana kadar bellekte kalır. Temel URL'yi ve yerel bearer token'ı almak için panel çalışırken codex-pool connection komutunu çalıştırın. İkisini istemcide kullanın ve X-Codex-Pool-Profile değerini seçilen profil kimliğine ayarlayın.
+
+Ağ geçidi GET /v1/models ve akışsız POST /v1/responses isteklerini destekler. API kullanımı seçilen projeye faturalandırılır ve o projenin kendi anahtarını kullanır. Uygulamayı yeniden açtıktan sonra güncel bağlantı bilgilerini tekrar alın. Yerel token'ı bu cihazda saklayın.
+
+Teknik kılavuz, bu komutların indirilen uygulamadan nasıl çalıştırılacağını ve indirmelerin nasıl doğrulanacağını açıklar:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

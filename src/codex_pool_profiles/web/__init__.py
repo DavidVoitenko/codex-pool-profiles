@@ -15,7 +15,7 @@ from threading import Event, Lock, Thread
 
 from .. import provider
 from ..codex_cli import CodexCLI
-from ..profiles import Profile, Profiles
+from ..profiles import Profile, ProfileExistsError, Profiles
 
 MAX_PANEL_BODY_BYTES = 64 * 1024
 STATIC_FILES = {
@@ -23,17 +23,21 @@ STATIC_FILES = {
     "/panel.css": ("panel.css", "text/css; charset=utf-8"),
     "/labels.js": ("labels.js", "text/javascript; charset=utf-8"),
     "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
+    "/favicon.png": ("favicon.png", "image/png"),
+    "/hero.jpg": ("hero.jpg", "image/jpeg"),
 }
 PANEL_ACTIONS = {
     "/api/profiles",
+    "/api/preferences",
     "/api/login",
+    "/api/open",
     "/api/status",
     "/api/key",
     "/api/shutdown",
 }
 GATEWAY_ROUTES = {("GET", "/v1/models"), ("POST", "/v1/responses")}
 CSP = (
-    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
     "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )
 CODEX_STATUSES = {
@@ -44,6 +48,9 @@ CODEX_STATUSES = {
     "signed_in",
     "signed_out",
     "unavailable",
+    "opened",
+    "cancelled",
+    "terminal_unavailable",
 }
 _ERROR_IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,79}")
 _OPENAI_KEY = re.compile(r"sk-[A-Za-z0-9_-]{16,509}")
@@ -275,7 +282,18 @@ def make_server(
                 self._json(HTTPStatus.OK, health)
             elif self.path == "/api/profiles":
                 items = [profile_data(profile) for profile in profiles.list()]
-                self._json(HTTPStatus.OK, {"profiles": items, "csrf_token": csrf_token})
+                self._json(
+                    HTTPStatus.OK,
+                    {
+                        "profiles": items,
+                        "csrf_token": csrf_token,
+                        "language": profiles.panel_language(),
+                        "run_options": {
+                            "data_dir": str(profiles.data_dir),
+                            "codex_path": codex.executable_override,
+                        },
+                    },
+                )
             else:
                 raise RequestError(HTTPStatus.NOT_FOUND, "not_found")
 
@@ -296,16 +314,34 @@ def make_server(
                     Thread(target=self.server.shutdown, daemon=True).start()
                 return
             if self.path == "/api/profiles":
-                _expect_fields(data, {"id", "label"}, {"api_key_env"})
+                _expect_fields(data, {"id", "label"}, {"api_key_env", "mode"})
+                mode = data.get("mode")
+                if mode not in (None, "create"):
+                    raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_request")
                 try:
                     profile = profiles.put(
-                        data["id"], data["label"], data.get("api_key_env", "")
+                        data["id"],
+                        data["label"],
+                        data.get("api_key_env", ""),
+                        create_only=mode == "create",
                     )
+                except ProfileExistsError:
+                    raise RequestError(HTTPStatus.CONFLICT, "idTaken") from None
                 except ValueError:
                     raise RequestError(
                         HTTPStatus.BAD_REQUEST, "invalid_profile"
                     ) from None
                 self._json(HTTPStatus.CREATED, {"profile": profile_data(profile)})
+                return
+            if self.path == "/api/preferences":
+                _expect_fields(data, {"language"})
+                language = data["language"]
+                if not re.fullmatch(r"[a-z]{2,3}", language) or not files(
+                    "codex_pool_profiles.guides"
+                ).joinpath(f"{language}.txt").is_file():
+                    raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_request")
+                profiles.panel_language(language)
+                self._json(HTTPStatus.OK, {"language": language})
                 return
             if self.path == "/api/key":
                 _expect_fields(data, {"id", "key"})
@@ -323,14 +359,17 @@ def make_server(
                 return
             _expect_fields(data, {"id"})
             profile = self._get_profile(data["id"])
-            home = profiles.codex_home(profile.identifier)
             self._check_running()
             try:
-                result = (
-                    codex.start_login(home)
-                    if self.path == "/api/login"
-                    else codex.status(home)
-                )
+                if self.path == "/api/open":
+                    result = codex.open_terminal(profiles, profile.identifier)
+                else:
+                    home = profiles.codex_home(profile.identifier)
+                    result = (
+                        codex.start_login(home)
+                        if self.path == "/api/login"
+                        else codex.status(home)
+                    )
             except OSError:
                 raise RequestError(
                     HTTPStatus.SERVICE_UNAVAILABLE, "codex_error"

@@ -1,18 +1,27 @@
-Codex Pool-profielen
-====================
+Codex Pool Profiles
+===================
 
-Beheer lokale Codex CLI-profielen en selecteer expliciet een OpenAI API-project. Elk profiel heeft een eigen Codex-home. Installeer de officiële Codex CLI afzonderlijk om je aan te melden.
+Houd werk- en privésessies van Codex in aparte profielen. Via de lokale gateway kun je ook kiezen welk OpenAI Platform-project elk API-verzoek afhandelt.
 
-Installeren en openen
----------------------
-Download en pak het releasearchief uit voor je besturingssysteem en processor. Open op macOS `Start.command`, op Windows `codex-pool.exe` of op Linux `codex-pool`. Gebruik voor een broninstallatie Python 3.11 of hoger en voer `python -m pip install .` uit in een virtuele omgeving.
+Een profiel openen en aanmaken
+------------------------------
+Kies je besturingssysteem en processor op https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. Pak op macOS het ZIP-bestand uit en open Codex Pool Profiles.app. Open op Windows het gedownloade EXE-bestand. Pak op Linux het archief uit en voer codex-pool uit. Raadpleeg voor installatie vanuit de broncode de technische handleiding op GitHub.
+
+Start het paneel bij een installatie vanuit de broncode met:
 
   codex-pool serve --open
 
-Maak een profiel aan en gebruik Sign in om de officiële browseraanmelding te openen. Gebruik `codex-pool status PROFILE_ID` om een profiel te controleren. Als de browser niet opent, voer je `codex-pool panel-link` uit in een vertrouwde terminal. Gebruik vóór elk subcommando dezelfde `--data-dir` als je een aangepaste profielmap hebt ingesteld. Bewaar de privékoppeling naar het paneel op dit apparaat. Bestaande profielmappen blijven lokaal.
+De app opent een lokaal paneel in je standaardbrowser. Kies je taal, voer een profielnaam in, bijvoorbeeld Werk, en kies Profiel aanmaken. Je kunt profielen aanmaken voordat je je aanmeldt. Als de browser niet opent, gebruik je codex-pool panel-link om de privékoppeling naar het paneel op te halen. Gebruik die alleen op dit apparaat.
 
-Een API-client verbinden
-------------------------
-  codex-pool connection
+Een profiel gebruiken met Codex
+-------------------------------
+Installeer de officiële Codex CLI via https://learn.chatgpt.com/docs/codex/cli. Kies Aanmelden bij je profiel en rond de officiële aanmelding in de browser af. Kies Aanmeldstatus controleren om dit te bevestigen. Kies Codex openen en selecteer je projectmap. Op Linux zijn hiervoor een compatibele bestandskiezer en terminalemulator nodig. Je kunt ook In een terminal gebruiken openen en de opdracht vanuit je projectmap uitvoeren. Elk profiel heeft een eigen Codex-home.
 
-Stel een sessiesleutel in het paneel in, of geef de naam op van de omgevingsvariabele met de API-sleutel voor het gekozen OpenAI Platform-project. Gebruik het afgedrukte lokale endpoint en de bearer-token, met `X-Codex-Pool-Profile` ingesteld op de ID van dat profiel. De gateway ondersteunt `GET /v1/models` en niet-streamende `POST /v1/responses`. API-gebruik wordt in rekening gebracht bij het gekozen project. Haal na het opnieuw openen van het paneel de huidige verbinding opnieuw op. Houd de lokale token buiten gedeelde logboeken.
+Een OpenAI API-client verbinden
+-------------------------------
+Open Lokale API-gateway. Kies een profiel en stel een sessie-API-sleutel in voor het bijbehorende OpenAI Platform-project, of geef de naam op van een omgevingsvariabele met die sleutel. Een sessiesleutel blijft in het geheugen totdat je deze wist of de app stopt. Voer codex-pool connection uit terwijl het paneel actief is om de basis-URL en lokale bearer-token op te halen. Gebruik beide in de client en stel X-Codex-Pool-Profile in op de profiel-ID.
+
+De gateway ondersteunt GET /v1/models en niet-streamende POST /v1/responses. API-kosten worden in rekening gebracht bij het gekozen project en gebruikt de eigen projectsleutel. Haal de actuele verbindingsgegevens opnieuw op nadat je de app opnieuw hebt geopend. Bewaar de lokale token op dit apparaat.
+
+In de technische handleiding lees je hoe je deze opdrachten uitvoert met een gedownloade app en downloads controleert:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

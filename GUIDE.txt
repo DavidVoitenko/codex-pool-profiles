@@ -1,0 +1,206 @@
+CODEX POOL PROFILES
+===================
+
+A local manager for Codex CLI profiles and OpenAI Platform projects.
+Keep distinct Codex homes for work and personal sessions, and choose
+an API project explicitly when using the local gateway.
+
+Downloads and quick start in 15 languages
+  https://github.com/DavidVoitenko/codex-pool-profiles
+
+Release downloads
+  https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
+
+Open a downloaded app
+---------------------
+On macOS, choose Apple Silicon (arm64) or Intel (x64). Extract the ZIP and open
+Codex Pool Profiles.app.
+
+On Windows, check System type in Settings > System > About. Open the x64 or
+ARM64 desktop EXE that matches your system.
+
+On Linux, choose x64 for x86_64 or ARM64 for aarch64. Extract the tar.gz archive
+and run the codex-pool executable. The portable Linux binaries are built on
+Ubuntu 22.04.
+
+The desktop app opens a local panel in your default browser. Choose a language,
+enter a profile name such as Work, and select Create profile. You can create
+profiles without signing in to Codex or configuring an API key.
+
+Windows SmartScreen may warn about the unsigned executable. Gatekeeper can
+block the first launch of the unnotarized macOS app. Follow your device's
+rules for running downloaded software. Apple explains how Gatekeeper handles
+downloaded apps.
+  https://support.apple.com/en-us/102445
+
+Verify your download against SHA256SUMS on the release page. Use the command
+for your OS, replacing FILE with the name of your archive or executable.
+Compare the resulting hash with the entry for that exact file.
+
+  macOS     shasum -a 256 "FILE"
+  Linux     sha256sum "FILE"
+  Windows   Get-FileHash "FILE" -Algorithm SHA256     (PowerShell)
+
+Run commands from a terminal
+----------------------------
+The examples below use codex-pool, which is on PATH after a Python package
+installation. With a downloaded app, use the equivalent invocation for
+your system. These examples use the connection subcommand.
+
+  macOS     "./Codex Pool Profiles.app/Contents/MacOS/Codex Pool Profiles" connection
+  Linux     ./codex-pool connection
+  Windows   .\codex-pool-cli-windows-x64.exe connection   (PowerShell, x64)
+            .\codex-pool-cli-windows-arm64.exe connection (PowerShell, ARM64)
+
+Use a path relative to the current directory or the absolute path. On Windows,
+download the matching CLI executable separately from the release page. Keep
+the desktop panel running while using connection or panel-link. If the browser
+does not open, run codex-pool panel-link and open the private URL it prints
+on the same device.
+
+To update the app, use Stop local server in the panel, then open the new
+download. For an instance started in a terminal, Ctrl+C also stops the server.
+
+Install from source
+-------------------
+Use Python 3.11 or later. Clone the repository, enter it and create a virtual
+environment.
+
+  git clone https://github.com/DavidVoitenko/codex-pool-profiles.git
+  cd codex-pool-profiles
+  python -m venv .venv
+
+Use the activation command for your shell.
+
+  macOS/Linux   source .venv/bin/activate
+  Windows       .\.venv\Scripts\Activate.ps1    (PowerShell)
+
+Install the package and open the panel.
+
+  python -m pip install .
+  codex-pool serve --open
+
+You can also install the project's wheel with pip. The source checkout has
+Start.command (macOS), Start.cmd (Windows) and Start.sh (Linux). On Linux,
+run ./Start.sh in a terminal if the file manager does not open shell scripts.
+
+Use a profile with Codex
+------------------------
+Install the official Codex CLI before using Sign in.
+  https://learn.chatgpt.com/docs/codex/cli
+
+Create a profile and choose Sign in. Complete the official browser flow and
+select Check sign-in status. Select Open Codex and choose the project folder
+to start your profile in a terminal.
+
+On Linux, Open Codex requires a graphical desktop session, zenity or kdialog
+for the folder chooser, and a supported terminal on PATH. The supported
+terminal executables are gnome-terminal, konsole, xfce4-terminal, kitty,
+alacritty, foot and xterm.
+
+Expand Use in a terminal to see commands for the selected profile. Run this
+command from your project directory.
+
+  codex-pool run work
+
+Use --cwd when you invoke the app from a different directory.
+
+  codex-pool run work --cwd "PROJECT_DIR"
+
+Replace work with the profile ID. To create a profile and sign in entirely
+from a terminal.
+
+  codex-pool add work --label Work
+  codex-pool login work
+  codex-pool status work
+
+Each profile has its own CODEX_HOME. Codex stores credentials for it in your
+system keyring, whose availability depends on the system and installed CLI.
+The login --device-auth option uses the official device flow from an interactive
+terminal if your account or organization allows it.
+
+If the panel cannot find your official CLI, start it with a custom executable
+path before the serve subcommand, or set CODEX_POOL_CLI in the environment
+that starts it.
+
+  codex-pool --codex-path "PATH_TO_CODEX" serve --open
+
+Stop the running panel first to apply a different CLI path, port or environment.
+
+Use a private profile directory
+-------------------------------
+Each system has a default data folder under your user account.
+
+  macOS     ~/Library/Application Support/Codex Pool Profiles
+  Windows   %LOCALAPPDATA%\Codex Pool Profiles
+  Linux     $XDG_DATA_HOME/codex-pool-profiles
+            or ~/.local/share/codex-pool-profiles
+
+To override it, set --data-dir before every subcommand. Choose a private
+local folder outside the source checkout and shared folders. Port 0 selects
+a free local port automatically.
+
+  codex-pool --data-dir "PRIVATE_DIR" --port 0 serve --open
+  codex-pool --data-dir "PRIVATE_DIR" panel-link
+  codex-pool --data-dir "PRIVATE_DIR" connection
+
+Connect an API client
+---------------------
+Codex sign-in and the OpenAI API gateway use separate credentials. In the
+panel, expand Local API gateway. Choose a profile and set a session API key
+for the intended OpenAI Platform project. A session key stays in memory until
+you clear it or stop the app.
+
+For repeat use, you can configure the name of an environment variable that
+holds your project key. Set the value in the terminal that will start the
+panel. A session key takes precedence. Clearing it restores the environment
+variable setting.
+
+While the panel is running, get the connection details with this command.
+
+  codex-pool connection
+
+Set your client's base URL to the returned base_url. Use its api_key as your
+local bearer token and send X-Codex-Pool-Profile with the chosen profile ID.
+Use the values from the current panel after restarting it. Keep the token and
+private panel link on this device. On Windows, the runtime connection state is
+protected with user-scoped DPAPI.
+
+For example, replace PORT and LOCAL_TOKEN below, and use your profile ID in
+place of work. In Windows PowerShell, use curl.exe for these commands.
+
+  curl "http://127.0.0.1:PORT/v1/models" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work"
+
+Choose an available Responses model and replace the placeholder model ID in
+examples/response.json. The macOS and Linux downloads include the example.
+Example on GitHub
+  https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/examples/response.json
+
+A Responses API request may incur OpenAI Platform charges.
+
+  curl "http://127.0.0.1:PORT/v1/responses" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work" -H "Content-Type: application/json" --data-binary "@examples/response.json"
+
+The local gateway serves GET /v1/models and non-streaming POST /v1/responses.
+It uses the same profile for the complete request and forwards upstream
+status codes such as 429 for the selected project.
+
+Languages, tests and links
+--------------------------
+Run codex-pool guide ru to read the Russian quick start in a terminal. The
+panel and guides support en, ru, uk, es, pt, de, fr, it, pl, nl, sv, tr, hi,
+fil and id.
+
+Run python -m unittest discover -s tests from the source checkout to run the
+offline test suite.
+
+Codex authentication
+  https://learn.chatgpt.com/docs/auth
+
+OpenAI project keys
+  https://platform.openai.com/api-keys
+
+Issue tracker
+  https://github.com/DavidVoitenko/codex-pool-profiles/issues
+
+MIT license. Published by Davyd Voitenko. Codex Pool Profiles is an independent
+project. OpenAI operates the official Codex CLI and API.

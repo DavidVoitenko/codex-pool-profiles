@@ -1,18 +1,49 @@
 Codex Pool Profiles
 ===================
 
-Manage local Codex CLI profiles and select an OpenAI API project explicitly. Each profile has its own Codex home. Install the official Codex CLI separately to use Sign in.
+Keep work and personal Codex sessions in separate profiles. You can also choose
+which OpenAI Platform project handles each API request through the local
+gateway.
 
-Install and open
-----------------
-Download and extract the release archive for your operating system and CPU. Open `Start.command` on macOS, `codex-pool.exe` on Windows, or `codex-pool` on Linux. For a source installation, use Python 3.11 or later and run `python -m pip install .` in a virtual environment.
+Open and create a profile
+-------------------------
+Choose your operating system and CPU at
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. On macOS,
+extract the ZIP and open Codex Pool Profiles.app. On Windows, open the
+downloaded EXE. On Linux, extract the archive and run codex-pool. For a source
+installation, follow the technical guide on GitHub. Start the panel with this
+command.
 
   codex-pool serve --open
 
-Create a profile and use Sign in to open the official browser flow. Use `codex-pool status PROFILE_ID` to check a profile. If the browser does not open, run `codex-pool panel-link` from a trusted terminal. Use the same `--data-dir` before each subcommand if you configured a custom profile directory. Keep the private panel link on this device. Existing profile directories stay local.
+The app opens a local panel in your default browser. Choose your language,
+enter a profile name such as Work, and select Create profile. You can create
+profiles before signing in. If the browser does not open, use codex-pool
+panel-link to get the private panel link. Keep it on this device.
 
-Connect an API client
----------------------
-  codex-pool connection
+Use a profile with Codex
+------------------------
+Install the official Codex CLI from https://learn.chatgpt.com/docs/codex/cli.
+Select Sign in on your profile and complete the official browser flow. Select
+Check sign-in status to confirm. Select Open Codex and choose your project
+folder. On Linux this action requires a compatible file chooser and terminal
+emulator. You can also expand Use in a terminal and run the command from your
+project directory. Each profile has a separate Codex home.
 
-Set a session key in the panel or name the environment variable holding the API key for your chosen OpenAI Platform project. Use the printed local endpoint and bearer token with `X-Codex-Pool-Profile` set to that profile ID. The gateway supports `GET /v1/models` and non-streaming `POST /v1/responses`. API usage is billed to the chosen project. After reopening the panel, retrieve the current connection again. Keep the local token out of shared logs.
+Connect an OpenAI API client
+----------------------------
+Open Local API gateway. Choose a profile and set a session API key for its
+OpenAI Platform project, or configure the name of an environment variable
+holding the key. A session key stays in memory until you clear it or stop the
+app. Run codex-pool connection while the panel is running to get the base URL
+and local bearer token. Use both in the client and set X-Codex-Pool-Profile to
+the chosen profile ID.
+
+The gateway supports GET /v1/models and non-streaming POST /v1/responses. API
+usage is billed to the chosen project and uses its own project key. After
+reopening the app, retrieve the current connection again. Keep the local token
+on this device.
+
+The technical guide shows how to run these commands from a downloaded app and
+how to verify downloads.
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

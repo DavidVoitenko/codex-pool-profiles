@@ -1,18 +1,25 @@
-Profils Codex Pool
-==================
+Codex Pool Profiles
+===================
 
-Gérez les profils locaux de Codex CLI et choisissez explicitement un projet d’API OpenAI. Chaque profil a son propre répertoire Codex Home. Installez séparément la version officielle de Codex CLI pour utiliser Sign in.
+Séparez vos sessions Codex personnelles et professionnelles dans des profils distincts. Vous pouvez aussi choisir le projet OpenAI Platform utilisé pour chaque requête API via la passerelle locale.
 
-Installer et ouvrir
--------------------
-Téléchargez et décompressez l’archive correspondant à votre système et processeur. Ouvrez `Start.command` sur macOS, `codex-pool.exe` sur Windows ou `codex-pool` sur Linux. Pour une installation depuis les sources, Python 3.11 ou ultérieur est requis ; exécutez `python -m pip install .` dans un environnement virtuel.
+Ouvrir l’application et créer un profil
+----------------------------------------
+Choisissez votre système d’exploitation et votre processeur sur https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. Sous macOS, décompressez le ZIP et ouvrez Codex Pool Profiles.app. Sous Windows, ouvrez le fichier EXE téléchargé. Sous Linux, décompressez l’archive et exécutez codex-pool. Pour installer depuis les sources, suivez le guide technique sur GitHub, puis lancez :
 
   codex-pool serve --open
 
-Créez un profil et utilisez Sign in pour ouvrir le parcours officiel dans le navigateur. `codex-pool status PROFILE_ID` vérifie un profil. Si le navigateur ne s’ouvre pas, exécutez `codex-pool panel-link` dans un terminal de confiance. Avec un répertoire personnalisé, utilisez le même `--data-dir` avant chaque sous-commande. Gardez le lien privé du panneau sur cet appareil. Les répertoires de profils restent locaux.
+L’application ouvre un panneau local dans votre navigateur par défaut. Choisissez votre langue, saisissez un nom de profil, par exemple Travail, puis sélectionnez Créer le profil. Vous pouvez créer des profils avant de vous connecter. Si le navigateur ne s’ouvre pas, exécutez codex-pool panel-link pour obtenir le lien privé du panneau. Gardez-le sur cet appareil.
 
-Connecter un client API
------------------------
-  codex-pool connection
+Utiliser un profil avec Codex
+----------------------------
+Installez le Codex CLI officiel depuis https://learn.chatgpt.com/docs/codex/cli. Sélectionnez Se connecter sur votre profil et terminez la procédure officielle dans le navigateur. Sélectionnez Vérifier l’état de connexion pour confirmer. Sélectionnez Ouvrir Codex et choisissez le dossier de votre projet. Sous Linux, cette action nécessite un sélecteur de fichiers et un émulateur de terminal compatibles. Vous pouvez aussi développer Utiliser dans un terminal et exécuter la commande depuis le dossier de votre projet. Chaque profil dispose d’un dossier Codex distinct.
 
-Définissez une clé de session dans le panneau ou indiquez la variable d’environnement contenant la clé API du projet OpenAI Platform choisi. Utilisez le point de terminaison local et le jeton Bearer affichés, avec `X-Codex-Pool-Profile` réglé sur l’ID du profil. La passerelle prend en charge `GET /v1/models` et les requêtes non diffusées `POST /v1/responses`. L’utilisation de l’API est facturée au projet choisi. Après avoir rouvert le panneau, récupérez la connexion actuelle. Gardez le jeton local hors des journaux partagés.
+Connecter un client API OpenAI
+------------------------------
+Ouvrez Passerelle API locale. Choisissez un profil et définissez une clé API de session pour son projet OpenAI Platform, ou configurez le nom d’une variable d’environnement qui contient cette clé. La clé de session reste en mémoire jusqu’à ce que vous l’effaciez ou arrêtiez l’application. Exécutez codex-pool connection pendant que le panneau est ouvert pour obtenir l’URL de base et le jeton bearer local. Utilisez-les dans le client et définissez X-Codex-Pool-Profile sur l’ID du profil choisi.
+
+La passerelle prend en charge GET /v1/models et les requêtes POST /v1/responses sans streaming. L’utilisation de l’API est facturée au projet choisi et utilise sa propre clé de projet. Après avoir rouvert l’application, récupérez à nouveau les informations de connexion actuelles. Gardez le jeton local sur cet appareil.
+
+Le guide technique explique comment exécuter ces commandes depuis une application téléchargée et vérifier les téléchargements :
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

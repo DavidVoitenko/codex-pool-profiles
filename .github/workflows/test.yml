@@ -1,4 +1,4 @@
-name: Test and build portable archives
+name: Test and build downloads
 
 on: [push, pull_request, workflow_dispatch]
 
@@ -31,7 +31,7 @@ jobs:
           if-no-files-found: error
 
   portable:
-    name: Portable (${{ matrix.target }})
+    name: Native download (${{ matrix.target }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 18
     strategy:

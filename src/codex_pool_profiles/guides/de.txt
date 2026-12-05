@@ -1,18 +1,27 @@
-Codex-Pool-Profile
-==================
+Codex Pool Profiles
+===================
 
-Verwalten Sie lokale Codex-CLI-Profile und wählen Sie ausdrücklich ein OpenAI-API-Projekt aus. Jedes Profil hat ein eigenes Codex-Home-Verzeichnis. Installieren Sie die offizielle Codex-CLI separat, um Sign in zu verwenden.
+Halte private und berufliche Codex-Sitzungen in getrennten Profilen. Über das lokale Gateway kannst du außerdem auswählen, welches OpenAI-Platform-Projekt die jeweilige API-Anfrage verarbeitet.
 
-Installieren und öffnen
------------------------
-Laden Sie das Release-Archiv für Betriebssystem und CPU herunter und entpacken Sie es. Öffnen Sie `Start.command` unter macOS, `codex-pool.exe` unter Windows oder `codex-pool` unter Linux. Für eine Quellinstallation benötigen Sie Python 3.11 oder neuer und führen `python -m pip install .` in einer virtuellen Umgebung aus.
+Profil öffnen und erstellen
+---------------------------
+Wähle unter https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest dein Betriebssystem und deine CPU aus. Entpacke unter macOS die ZIP-Datei und öffne Codex Pool Profiles.app. Öffne unter Windows die heruntergeladene EXE-Datei. Entpacke unter Linux das Archiv und führe codex-pool aus. Hinweise zur Installation aus dem Quellcode findest du in der technischen Anleitung auf GitHub.
+
+Für eine Installation aus dem Quellcode startest du das Bedienfeld mit:
 
   codex-pool serve --open
 
-Erstellen Sie ein Profil und verwenden Sie Sign in, um den offiziellen Browser-Ablauf zu öffnen. `codex-pool status PROFILE_ID` prüft ein Profil. Wenn der Browser nicht aufgeht, führen Sie `codex-pool panel-link` in einem vertrauenswürdigen Terminal aus. Nutzen Sie bei einem benutzerdefinierten Profilverzeichnis vor jedem Unterbefehl dasselbe `--data-dir`. Bewahren Sie den privaten Panel-Link auf diesem Gerät auf. Profilverzeichnisse bleiben lokal.
+Die App öffnet ein lokales Bedienfeld in deinem Standardbrowser. Wähle deine Sprache, gib einen Profilnamen wie Arbeit ein und wähle Profil erstellen. Profile lassen sich auch vor der Anmeldung erstellen. Falls sich der Browser nicht öffnet, rufe mit codex-pool panel-link den privaten Link zum Bedienfeld ab. Verwende ihn nur auf diesem Gerät.
 
-API-Client verbinden
---------------------
-  codex-pool connection
+Profil mit Codex verwenden
+-------------------------
+Installiere die offizielle Codex-CLI von https://learn.chatgpt.com/docs/codex/cli. Wähle bei deinem Profil Anmelden und schließe den offiziellen Anmeldevorgang im Browser ab. Wähle Anmeldestatus prüfen, um die Anmeldung zu bestätigen. Wähle Codex öffnen und deinen Projektordner. Unter Linux sind dafür eine kompatible Dateiauswahl und ein Terminalemulator erforderlich. Du kannst auch Im Terminal verwenden öffnen und den Befehl aus deinem Projektordner ausführen. Jedes Profil hat ein eigenes Codex-Home.
 
-Legen Sie im Panel einen Sitzungsschlüssel fest oder nennen Sie die Umgebungsvariable mit dem API-Schlüssel für Ihr OpenAI-Platform-Projekt. Verwenden Sie den ausgegebenen lokalen Endpunkt und Bearer-Token mit `X-Codex-Pool-Profile`, gesetzt auf die Profil-ID. Das Gateway unterstützt `GET /v1/models` und nicht gestreamte `POST /v1/responses`. Die API-Nutzung wird dem ausgewählten Projekt berechnet. Rufen Sie nach erneutem Öffnen des Panels die aktuelle Verbindung wieder ab. Halten Sie das lokale Token aus gemeinsam genutzten Protokollen heraus.
+OpenAI-API-Client verbinden
+--------------------------
+Öffne Lokales API-Gateway. Wähle ein Profil und lege einen Sitzungs-API-Schlüssel für das zugehörige OpenAI-Platform-Projekt fest oder gib den Namen einer Umgebungsvariable an, die den Schlüssel enthält. Ein Sitzungsschlüssel bleibt im Arbeitsspeicher, bis du ihn löschst oder die App beendest. Führe bei geöffnetem Bedienfeld codex-pool connection aus, um die Basis-URL und den lokalen Bearer-Token abzurufen. Verwende beides im Client und setze X-Codex-Pool-Profile auf die Profil-ID.
+
+Das Gateway unterstützt GET /v1/models und nicht gestreamte POST /v1/responses. Die API-Nutzung wird dem ausgewählten Projekt berechnet und verwendet dessen eigenen Projektschlüssel. Rufe nach einem Neustart der App die aktuellen Verbindungsdaten erneut ab. Bewahre den lokalen Token nur auf diesem Gerät auf.
+
+Die technische Anleitung zeigt, wie du diese Befehle mit einer heruntergeladenen App ausführst und Downloads überprüfst:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

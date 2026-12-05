@@ -210,8 +210,10 @@ def _serve_with_lease(
 
     token = secrets.token_urlsafe(32)
     panel_token = secrets.token_urlsafe(32)
+    profiles = Profiles(data)
+    profiles.list()
     with make_server(
-        Profiles(data), codex, token, port=port, panel_token=panel_token
+        profiles, codex, token, port=port, panel_token=panel_token
     ) as server, ExitStack() as handlers:
         # Let termination unwind the same cleanup that stops pending browser logins.
         if os.name == "posix" and current_thread() is main_thread():

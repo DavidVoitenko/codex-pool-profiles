@@ -28,6 +28,7 @@ class PanelTests(unittest.TestCase):
         self.directory = Path(temporary.name)
         self.profiles = Profiles(self.directory)
         self.codex = Mock(spec=CodexCLI)
+        self.codex.executable_override = None
         self.codex.start_login.return_value = "started"
         self.codex.status.return_value = "signed_in"
         self.server = make_server(
@@ -96,6 +97,8 @@ class PanelTests(unittest.TestCase):
             ("/panel.css", b"overflow-wrap"),
             ("/panel.js", b"X-CSRF-Token"),
             ("/labels.js", b"window.POOL_LABELS"),
+            ("/favicon.png", b"\x89PNG"),
+            ("/hero.jpg", b"\xff\xd8"),
         ):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200)
@@ -190,6 +193,62 @@ class PanelTests(unittest.TestCase):
         }
         self.assertEqual(result["profile"], expected)
         self.assertEqual(self.bootstrap()["profiles"], [expected])
+
+    def test_create_conflict_keeps_existing_profile(self):
+        self.profiles.put("work", "Existing", "WORK_API_KEY")
+        proof = self.bootstrap()["csrf_token"]
+        create = {"id": "Work", "label": "New", "mode": "create"}
+        self.assertEqual(
+            self.panel_json("/api/profiles", create, proof=proof),
+            (409, {"error": "idTaken"}),
+        )
+        self.assertEqual(self.profiles.get("work").label, "Existing")
+        self.assertEqual(self.profiles.get("work").api_key_env, "WORK_API_KEY")
+        create["id"] = "work-2"
+        self.assertEqual(self.panel_json("/api/profiles", create, proof=proof)[0], 201)
+        self.assertEqual(self.profiles.get("work-2").label, "New")
+
+    def test_language_preference_is_persisted_through_profiles(self):
+        bootstrap = self.bootstrap()
+        self.assertIsNone(bootstrap["language"])
+        proof = bootstrap["csrf_token"]
+        self.assertEqual(
+            self.panel_json("/api/preferences", {"language": "uk"})[0], 403
+        )
+        self.assertEqual(
+            self.panel_json("/api/preferences", {"language": "zz"}, proof=proof)[0],
+            400,
+        )
+        self.assertEqual(
+            self.panel_json("/api/preferences", {"language": "uk"}, proof=proof),
+            (200, {"language": "uk"}),
+        )
+        self.assertEqual(self.bootstrap()["language"], "uk")
+        self.assertEqual(Profiles(self.directory).panel_language(), "uk")
+
+    def test_terminal_command_receives_launch_overrides_from_authenticated_api(self):
+        executable = str(self.directory / "Codex's CLI")
+        self.codex.executable_override = executable
+        self.assertEqual(self.request("GET", "/api/profiles")[0], 403)
+        self.assertEqual(
+            self.bootstrap()["run_options"],
+            {"data_dir": str(self.directory.absolute()), "codex_path": executable},
+        )
+
+    def test_open_codex_requires_existing_profile_and_panel_proof(self):
+        self.profiles.put("work", "Work")
+        self.codex.open_terminal.return_value = "opened"
+        proof = self.bootstrap()["csrf_token"]
+        self.assertEqual(self.panel_json("/api/open", {"id": "work"})[0], 403)
+        self.assertEqual(
+            self.panel_json("/api/open", {"id": "missing"}, proof=proof)[0], 404
+        )
+        self.codex.open_terminal.assert_not_called()
+        self.assertEqual(
+            self.panel_json("/api/open", {"id": "work"}, proof=proof),
+            (200, {"status": "opened"}),
+        )
+        self.codex.open_terminal.assert_called_once_with(self.profiles, "work")
 
     def test_codex_actions_receive_only_the_selected_existing_home(self):
         self.profiles.put("one", "Personal")

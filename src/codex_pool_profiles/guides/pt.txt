@@ -1,15 +1,25 @@
 Codex Pool Profiles
+===================
 
-Gerencie perfis locais da CLI do Codex e selecione explicitamente um projeto da API da OpenAI. Cada perfil tem seu próprio diretório inicial do Codex. Instale a CLI oficial do Codex separadamente para usar Entrar.
+Mantenha suas sessões pessoais e de trabalho do Codex em perfis separados. Você também pode escolher qual projeto da OpenAI Platform processa cada solicitação pela gateway local.
 
-Instale e abra
-Baixe e extraia o arquivo de lançamento correspondente ao seu sistema operacional e à CPU. Abra `Start.command` no macOS, `codex-pool.exe` no Windows ou `codex-pool` no Linux. Para instalar a partir do código-fonte, use Python 3.11 ou posterior e execute `python -m pip install .` em um ambiente virtual.
+Abra e crie um perfil
+---------------------
+Escolha seu sistema operacional e CPU em https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. No macOS, extraia o ZIP e abra Codex Pool Profiles.app. No Windows, abra o EXE baixado. No Linux, extraia o arquivo e execute codex-pool. Para instalar a partir do código-fonte e consultar os comandos de terminal, use o guia técnico completo: https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt.
 
-  codex-pool serve --open
+O aplicativo abre um painel local no navegador padrão. Escolha o idioma, digite um nome para o perfil, como Trabalho, e selecione Criar perfil. Você pode criar perfis antes de entrar. Se o navegador não abrir, execute codex-pool panel-link para obter o link privado do painel. Mantenha-o neste dispositivo.
 
-Crie um perfil e use Entrar para abrir o fluxo oficial no navegador. Use `codex-pool status PROFILE_ID` para verificar um perfil. Se o navegador não abrir, execute `codex-pool panel-link` em um terminal confiável. Use o mesmo `--data-dir` antes de cada subcomando se tiver configurado um diretório de perfis personalizado. Mantenha o link privado do painel neste dispositivo. Os diretórios de perfis existentes continuam locais.
+Use um perfil com o Codex
+-------------------------
+Instale a CLI oficial do Codex em https://learn.chatgpt.com/docs/codex/cli. Selecione Entrar no perfil e conclua a autenticação oficial no navegador. Selecione Verificar status de autenticação para confirmar. Selecione Abrir Codex e escolha a pasta do projeto. No Linux, essa ação requer um seletor de arquivos e um emulador de terminal compatíveis. Você também pode expandir Usar em um terminal e executar o comando no diretório do projeto. Cada perfil tem um diretório Codex separado.
 
-Conecte um cliente de API
-  codex-pool connection
+Para abrir uma sessão de terminal diretamente, execute codex-pool serve --open no terminal. Esse comando também abre o painel, se necessário.
 
-Defina uma chave de sessão no painel ou informe o nome da variável de ambiente que contém a chave de API do projeto escolhido na OpenAI Platform. Use o endpoint local e o token bearer exibidos, com `X-Codex-Pool-Profile` definido como o ID desse perfil. O gateway oferece suporte a `GET /v1/models` e `POST /v1/responses` sem streaming. O uso da API é cobrado no projeto escolhido. Ao reabrir o painel, obtenha novamente os dados atuais de conexão. Não inclua o token local em registros compartilhados.
+Conecte um cliente da API da OpenAI
+----------------------------------
+Abra Gateway de API local. Escolha um perfil e defina uma chave de API de sessão para o projeto correspondente na OpenAI Platform, ou configure o nome de uma variável de ambiente que contenha a chave. A chave de sessão fica na memória até ser removida ou o aplicativo ser encerrado. Execute codex-pool connection enquanto o painel estiver aberto para obter a URL base e o token bearer local. Configure ambos no cliente e defina X-Codex-Pool-Profile como o ID do perfil escolhido.
+
+A gateway aceita GET /v1/models e POST /v1/responses sem streaming. O uso da API é cobrado no projeto escolhido e usa a chave própria desse projeto. Ao reabrir o aplicativo, obtenha novamente os dados da conexão. Mantenha o token local neste dispositivo.
+
+O guia técnico mostra como executar estes comandos a partir de um aplicativo baixado e como verificar os downloads:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

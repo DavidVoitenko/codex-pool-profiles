@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "codex-pool-profiles"
 dynamic = ["version"]
 description = "Local profiles for the official Codex CLI and OpenAI API projects"
-readme = "README.txt"
+readme = "GUIDE.txt"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -27,5 +27,5 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"codex_pool_profiles.web" = ["*.html", "*.js", "*.css"]
+"codex_pool_profiles.web" = ["*.html", "*.js", "*.css", "*.png", "*.jpg"]
 "codex_pool_profiles.guides" = ["*.txt"]

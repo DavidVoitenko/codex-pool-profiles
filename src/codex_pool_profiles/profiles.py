@@ -25,6 +25,10 @@ class Profile:
     api_key_env: str
 
 
+class ProfileExistsError(ValueError):
+    """A create request matched an existing profile ID."""
+
+
 def default_data_dir() -> Path:
     if sys.platform == "win32":
         local_appdata = Path(os.environ.get("LOCALAPPDATA", ""))
@@ -88,6 +92,10 @@ class Profiles:
         self._data_dir = Path(data_dir).absolute()
         self._database = self._data_dir / "profiles.sqlite3"
 
+    @property
+    def data_dir(self) -> Path:
+        return self._data_dir
+
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         ensure_private_directory(self._data_dir, parents=True)
@@ -140,7 +148,14 @@ class Profiles:
             raise ValueError(f"Unknown profile: {normalized}")
         return Profile(*row)
 
-    def put(self, identifier: str, label: str, api_key_env: str = "") -> Profile:
+    def put(
+        self,
+        identifier: str,
+        label: str,
+        api_key_env: str = "",
+        *,
+        create_only: bool = False,
+    ) -> Profile:
         normalized = _normalize_identifier(identifier)
         if not isinstance(label, str):
             raise ValueError("Profile label must be text.")
@@ -157,15 +172,36 @@ class Profiles:
 
         profile = Profile(normalized, label, api_key_env)
         with self._connect() as connection:
-            connection.execute(
-                """INSERT INTO profiles (identifier, label, api_key_env)
-                VALUES (?, ?, ?)
-                ON CONFLICT(identifier) DO UPDATE SET
-                    label = excluded.label,
-                    api_key_env = excluded.api_key_env""",
+            on_conflict = (
+                "DO NOTHING"
+                if create_only
+                else "DO UPDATE SET label = excluded.label, api_key_env = excluded.api_key_env"
+            )
+            result = connection.execute(
+                f"""INSERT INTO profiles (identifier, label, api_key_env)
+                VALUES (?, ?, ?) ON CONFLICT(identifier) {on_conflict}""",
                 (profile.identifier, profile.label, profile.api_key_env),
             )
+            if result.rowcount == 0:
+                raise ProfileExistsError(f"Profile already exists: {normalized}")
         return profile
+
+    def panel_language(self, language: str | None = None) -> str | None:
+        with self._connect() as connection:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS panel_preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            if language is not None:
+                connection.execute(
+                    """INSERT INTO panel_preferences (name, value) VALUES ('language', ?)
+                    ON CONFLICT(name) DO UPDATE SET value = excluded.value""",
+                    (language,),
+                )
+                return language
+            row = connection.execute(
+                "SELECT value FROM panel_preferences WHERE name = 'language'"
+            ).fetchone()
+            return row[0] if row is not None else None
 
     def codex_home(self, identifier: str) -> Path:
         profile = self.get(identifier)

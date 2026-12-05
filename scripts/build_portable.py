@@ -1,20 +1,20 @@
 import argparse
 import importlib.metadata
 import platform
+import plistlib
 import shutil
 import ssl
-import stat
 import subprocess
 import sys
 import sysconfig
 import tarfile
 import tempfile
-import zipfile
 from pathlib import Path
 
 from checksum import write_checksum
 
 PROJECT = Path(__file__).resolve().parents[1]
+DISPLAY_NAME = "Codex Pool Profiles"
 SYSTEMS = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}
 ARCHITECTURES = {"aarch64": "arm64", "arm64": "arm64", "amd64": "x64", "x86_64": "x64"}
 
@@ -55,11 +55,30 @@ def license_files() -> dict[str, Path]:
     return files
 
 
+def run_smoke(launch: Path, *, desktop: bool = False) -> None:
+    options = ["--desktop-launch"] if desktop else ["--default-launch"]
+    subprocess.run(
+        [sys.executable, str(PROJECT / "scripts" / "smoke_install.py"), *options, str(launch)],
+        check=True,
+    )
+
+
+def freeze(workspace: Path, name: str, entry: str, options: list[str]) -> None:
+    subprocess.run(
+        [sys.executable, "-I", "-m", "PyInstaller", "--noconfirm", "--noupx",
+         "--name", name, "--python-option", "X utf8",
+         "--collect-data", "codex_pool_profiles", "--hidden-import", "codex_pool_profiles.guides",
+         *options, str(PROJECT / "scripts" / entry)],
+        cwd=workspace,
+        check=True,
+    )
+
+
 def build(output: Path, expected_platform: str | None) -> Path:
     system = SYSTEMS.get(platform.system())
     machine = platform.machine().lower()
     if system == "windows":
-        # The host might run an emulated Python. Its platform determines the executable's architecture.
+        # A Windows ARM64 host may run x64 Python. The build follows Python's architecture.
         machine = sysconfig.get_platform().removeprefix("win-")
     architecture = ARCHITECTURES.get(machine)
     if not system or not architecture:
@@ -68,79 +87,105 @@ def build(output: Path, expected_platform: str | None) -> Path:
     if expected_platform and target != expected_platform:
         raise SystemExit(f"Expected {expected_platform}, found {target}")
 
-    version = importlib.metadata.version("codex-pool-profiles")
-    exe_name = "codex-pool.exe" if system == "windows" else "codex-pool"
-    extension = ".zip" if system == "windows" else ".tar.gz"
-    archive_name = f"codex-pool-profiles-{version}-{target}{extension}"
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    notices = license_files()
-
+    notices = {"LICENSE": PROJECT / "LICENSE", **license_files()}
+    extras = {
+        **notices,
+        "GUIDE.txt": PROJECT / "GUIDE.txt",
+        "examples/response.json": PROJECT / "examples" / "response.json",
+    }
+    assets = PROJECT / "scripts" / "assets"
     with tempfile.TemporaryDirectory(prefix="codex-pool-build-") as temporary:
         workspace = Path(temporary)
-        executable = workspace / "dist" / exe_name
-        mac_target = ["--target-arch", machine] if system == "macos" else []
-        subprocess.run(
-            [sys.executable, "-I", "-m", "PyInstaller", "--onefile", "--noconfirm", "--noupx",
-             "--name", "codex-pool", "--python-option", "X utf8",
-             "--collect-data", "codex_pool_profiles", "--hidden-import", "codex_pool_profiles.guides",
-             *mac_target, str(PROJECT / "scripts" / "portable_entry.py")],
-            cwd=workspace,
-            check=True,
-        )
-        files = {
-            exe_name: executable,
-            "README.txt": PROJECT / "README.txt",
-            "LICENSE": PROJECT / "LICENSE",
-            "examples/response.json": PROJECT / "examples" / "response.json",
-            **notices,
-        }
-        if system == "macos":
-            files.update({name: PROJECT / name for name in ("Start.command", "Start.sh")})
-        executables = {exe_name, "Start.command", "Start.sh"}
-
-        def file_mode(name: str) -> int:
-            return 0o755 if name in executables else 0o644
-
-        def tar_metadata(member: tarfile.TarInfo) -> tarfile.TarInfo:
-            member.mode = file_mode(member.name)
-            member.uid = member.gid = 0
-            member.uname = member.gname = ""
-            return member
-
-        archive = workspace / archive_name
+        distribution = workspace / "dist"
         smoke_dir = workspace / "portable check Ж"
         smoke_dir.mkdir()
-        if system == "windows":
-            with zipfile.ZipFile(archive, "w") as zipped:
-                for name, path in files.items():
-                    member = zipfile.ZipInfo.from_file(path, name)
-                    member.create_system = 3
-                    member.external_attr = (stat.S_IFREG | file_mode(name)) << 16
-                    member.compress_type = zipfile.ZIP_DEFLATED
-                    with path.open("rb") as source, zipped.open(member, "w") as bundled:
-                        shutil.copyfileobj(source, bundled)
-            with zipfile.ZipFile(archive) as zipped:
-                zipped.extractall(smoke_dir)
+        if system == "macos":
+            freeze(workspace, DISPLAY_NAME, "desktop_entry.py", [
+                "--onedir", "--windowed", "--target-arch", machine,
+                "--osx-bundle-identifier", "com.davidvoitenko.codexpoolprofiles",
+                "--icon", str(assets / "app.icns"),
+            ])
+            app = distribution / f"{DISPLAY_NAME}.app"
+            metadata = app / "Contents" / "Info.plist"
+            plist = plistlib.loads(metadata.read_bytes())
+            version = importlib.metadata.version("codex-pool-profiles")
+            plist.update(CFBundleShortVersionString=version, CFBundleVersion=version, LSUIElement=True)
+            metadata.write_bytes(plistlib.dumps(plist))
+            documentation = app / "Contents" / "Resources" / "Documentation"
+            for name, path in extras.items():
+                destination = documentation / name
+                destination.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(path, destination)
+            subprocess.run(["codesign", "--force", "--sign", "-", app], check=True)
+            artifact = workspace / f"codex-pool-{target}.zip"
+            subprocess.run(["ditto", "-c", "-k", "--norsrc", "--keepParent", app, artifact], check=True)
+            subprocess.run(["ditto", "-x", "-k", artifact, smoke_dir], check=True)
+            extracted_app = smoke_dir / app.name
+            if list(smoke_dir.iterdir()) != [extracted_app]:
+                raise SystemExit("The macOS ZIP must extract to a single application bundle.")
+            subprocess.run(
+                ["codesign", "--verify", "--deep", "--strict", "--verbose", extracted_app],
+                check=True,
+            )
+            launch = extracted_app / "Contents" / "MacOS" / DISPLAY_NAME
+            run_smoke(launch, desktop=True)
+            subprocess.run(
+                [sys.executable, str(PROJECT / "scripts" / "smoke_install.py"), str(launch)],
+                check=True,
+            )
+        elif system == "windows":
+            # A downloaded executable contains its own redistribution notices.
+            bundled_notices = []
+            for name, path in notices.items():
+                staged = workspace / "notices" / name
+                staged.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(path, staged)
+                destination = staged.parent.relative_to(workspace).as_posix()
+                bundled_notices.extend(["--add-data", f"{staged}:{destination}"])
+            artifact = distribution / f"codex-pool-{target}.exe"
+            freeze(workspace, artifact.stem, "desktop_entry.py", [
+                "--onefile", "--windowed", "--icon", str(assets / "app.ico"), *bundled_notices,
+            ])
+            launch = smoke_dir / artifact.name
+            shutil.copyfile(artifact, launch)
+            run_smoke(launch, desktop=True)
+
+            console = distribution / f"codex-pool-cli-{target}.exe"
+            freeze(workspace, console.stem, "portable_entry.py", [
+                "--onefile", "--icon", str(assets / "app.ico"), *bundled_notices,
+            ])
+            launch = smoke_dir / console.name
+            shutil.copyfile(console, launch)
+            run_smoke(launch)
+            shutil.copyfile(console, output / console.name)
+            write_checksum(output / console.name)
         else:
-            with tarfile.open(archive, "w:gz", dereference=True) as tarred:
+            freeze(workspace, "codex-pool", "portable_entry.py", ["--onefile"])
+            files = {"codex-pool": distribution / "codex-pool", **extras}
+
+            def tar_metadata(member: tarfile.TarInfo) -> tarfile.TarInfo:
+                member.mode = 0o755 if member.name == "codex-pool" else 0o644
+                member.uid = member.gid = 0
+                member.uname = member.gname = ""
+                return member
+
+            artifact = workspace / f"codex-pool-{target}.tar.gz"
+            with tarfile.open(artifact, "w:gz", dereference=True) as tarred:
                 for name, path in files.items():
                     tarred.add(path, name, recursive=False, filter=tar_metadata)
-            with tarfile.open(archive, "r:gz") as tarred:
+            with tarfile.open(artifact, "r:gz") as tarred:
                 tarred.extractall(smoke_dir, filter="data")
-        launch = smoke_dir / ("Start.command" if system == "macos" else exe_name)
-        subprocess.run(
-            [sys.executable, str(PROJECT / "scripts" / "smoke_install.py"), "--default-launch", str(launch)],
-            check=True,
-        )
-        shutil.copyfile(archive, output / archive_name)
-    released = output / archive_name
+            run_smoke(smoke_dir / "codex-pool")
+        released = output / artifact.name
+        shutil.copyfile(artifact, released)
     write_checksum(released)
     return released
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build and check a native Codex Pool Profiles archive.")
+    parser = argparse.ArgumentParser(description="Build and check a native Codex Pool Profiles download.")
     parser.add_argument("--output", type=Path, default=PROJECT / "dist" / "portable")
     parser.add_argument("--expect-platform")
     args = parser.parse_args()

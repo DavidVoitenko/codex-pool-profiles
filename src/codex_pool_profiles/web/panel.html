@@ -4,55 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Codex Pool Profiles</title>
+  <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/panel.css">
   <script src="/labels.js" defer></script>
   <script src="/panel.js" defer></script>
 </head>
 <body>
   <main>
-    <h1 data-label="title">Codex Pool Profiles</h1>
-    <p>
-      <label>
-        <span data-label="language">Language</span>
+    <div class="topbar">
+      <img class="brand-mark" src="/favicon.png" width="32" height="32" alt="">
+      <label class="locale-picker"><span data-label="language">Language</span>
         <select id="language"></select>
       </label>
-    </p>
-
-    <h2 data-label="profilesTitle">Profiles</h2>
-    <div id="profiles"></div>
-
-    <h2 data-label="editTitle">Add or update a profile</h2>
-    <form id="profile-form">
-      <p><label><span data-label="identifier">Profile ID</span><br>
-        <input name="id" maxlength="40" autocapitalize="off" spellcheck="false" required>
-      </label></p>
-      <p><label><span data-label="label">Display name</span><br>
-        <input name="label" maxlength="120" required>
-      </label></p>
-      <p><label><span data-label="apiKeyEnv">API key environment variable (optional)</span><br>
-        <input name="api_key_env" maxlength="128" autocapitalize="off" spellcheck="false" aria-describedby="api-key-hint">
-      </label></p>
-      <p id="api-key-hint" data-label="apiKeyHint">Enter the variable name. Set its value in the terminal that starts the panel.</p>
-      <button data-label="save" type="submit" disabled>Save profile</button>
-    </form>
-
-    <h2 data-label="gatewayTitle">Local API gateway</h2>
-    <p data-label="gatewayHelp">Use the token file created by the CLI and send the token as a Bearer credential. Include the profile ID in the X-Codex-Pool-Profile header.</p>
-    <p><code id="gateway-url"></code></p>
-    <p id="session-key-hint" data-label="sessionKeyHelp">A session key applies to the selected profile until this server stops. Clearing it restores the profile’s environment variable setting.</p>
-    <form id="session-key-form" aria-describedby="session-key-hint">
-      <p><label><span data-label="sessionKeyProfile">Profile for session key</span><br>
-        <select id="session-key-profile" required></select>
-      </label></p>
-      <p><label><span data-label="sessionKey">Session API key</span><br>
-        <input id="session-key" type="password" maxlength="512" autocomplete="off" spellcheck="false" required>
-      </label></p>
-      <button id="store-key" data-label="storeKey" type="submit" disabled>Set session key</button>
-      <button id="clear-key" data-label="clearKey" type="button" disabled>Clear session key</button>
-    </form>
+    </div>
+    <header class="hero">
+      <div class="hero-copy">
+        <h1 data-label="title">Codex Pool Profiles</h1>
+        <p data-label="intro">Create separate profiles for the Codex CLI and OpenAI API clients.</p>
+      </div>
+    </header>
 
     <p id="status" role="status"></p>
-    <button id="shutdown" data-label="shutdown" type="button" disabled>Stop local server</button>
+    <a id="cli-install" href="https://learn.chatgpt.com/docs/codex/cli" data-label="cliInstall" target="_blank" rel="noopener noreferrer" hidden>Install the Codex CLI</a>
+
+    <div class="workspace">
+      <section id="profiles-section" aria-labelledby="profiles-title">
+        <h2 id="profiles-title" data-label="profilesTitle">Profiles</h2>
+        <div id="profiles"></div>
+      </section>
+
+      <div class="workspace-side">
+        <section id="profile-editor" aria-labelledby="profile-title">
+          <h2 id="profile-title" data-label="createTitle">Create a profile</h2>
+          <form id="profile-form">
+            <p><label><span data-label="label">Profile name</span><br>
+              <input name="label" maxlength="120" required>
+            </label></p>
+            <details id="profile-advanced">
+              <summary data-label="advanced">Advanced settings</summary>
+              <p><label><span data-label="identifier">Profile ID</span><br>
+                <input name="id" maxlength="40" autocapitalize="off" spellcheck="false" aria-describedby="id-hint">
+              </label></p>
+              <p id="id-hint" data-label="idHint">The profile ID is used in terminal commands. Leave it blank to let the app choose.</p>
+              <p><label><span data-label="apiKeyEnv">API key environment variable (optional)</span><br>
+                <input name="api_key_env" maxlength="128" autocapitalize="off" spellcheck="false" aria-describedby="api-key-hint">
+              </label></p>
+              <p id="api-key-hint" data-label="apiKeyHint">Enter the variable name. Set its value in the terminal that starts the panel.</p>
+            </details>
+            <p>
+              <button id="save-profile" data-label="create" type="submit" disabled>Create profile</button>
+              <button id="cancel-edit" data-label="cancel" type="button" hidden>Cancel</button>
+            </p>
+          </form>
+        </section>
+
+        <details id="gateway">
+          <summary data-label="gatewayTitle">Local API gateway</summary>
+          <p data-label="gatewayHelp">Run codex-pool connection to get the local address and bearer token. Include the profile ID in the X-Codex-Pool-Profile header.</p>
+          <p><code id="gateway-url"></code></p>
+          <p id="session-key-hint" data-label="sessionKeyHelp">A session key applies to the selected profile until this server stops. Clearing it restores the profile’s environment variable setting.</p>
+          <form id="session-key-form" aria-describedby="session-key-hint">
+            <p><label><span data-label="sessionKeyProfile">Profile for session key</span><br>
+              <select id="session-key-profile" required disabled></select>
+            </label></p>
+            <p><label><span data-label="sessionKey">Session API key</span><br>
+              <input id="session-key" type="password" maxlength="512" autocomplete="off" spellcheck="false" required disabled>
+            </label></p>
+            <button id="store-key" data-label="storeKey" type="submit" disabled>Set session key</button>
+            <button id="clear-key" data-label="clearKey" type="button" disabled>Clear session key</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    <footer>
+      <button id="shutdown" data-label="shutdown" type="button" disabled>Stop local server</button>
+    </footer>
   </main>
   <noscript>Enable JavaScript to manage profiles.</noscript>
 </body>

@@ -1,18 +1,135 @@
-Codex Pool Profiles
+CODEX POOL PROFILES
 ===================
 
-Kelola profil Codex CLI lokal dan pilih proyek OpenAI API secara eksplisit. Setiap profil memiliki Codex home sendiri. Instal Codex CLI resmi secara terpisah untuk menggunakan Sign in.
+Pengelola lokal untuk profil Codex CLI dan proyek OpenAI Platform. Pisahkan Codex home untuk sesi kerja dan pribadi, lalu pilih proyek API secara eksplisit saat menggunakan gateway lokal.
 
-Instal dan buka
----------------
-Unduh dan ekstrak arsip rilis untuk sistem operasi dan CPU Anda. Buka `Start.command` di macOS, `codex-pool.exe` di Windows, atau `codex-pool` di Linux. Untuk instalasi dari sumber, gunakan Python 3.11 atau yang lebih baru dan jalankan `python -m pip install .` di lingkungan virtual.
+Unduhan dan panduan cepat dalam 15 bahasa:
+  https://github.com/DavidVoitenko/codex-pool-profiles
 
+Unduhan rilis:
+  https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
+
+Buka aplikasi yang diunduh
+--------------------------
+macOS: Pilih Apple Silicon (arm64) atau Intel (x64). Ekstrak ZIP lalu buka Codex Pool Profiles.app.
+
+Windows: Periksa System type di Settings > System > About. Pilih dan buka EXE desktop x64 atau ARM64.
+
+Linux: Pilih x64 untuk x86_64 atau ARM64 untuk aarch64. Ekstrak arsip tar.gz lalu jalankan executable codex-pool.
+
+Aplikasi desktop membuka panel lokal di browser default Anda. Pilih bahasa, masukkan nama profil seperti Work, lalu pilih Buat profil. Anda dapat membuat profil tanpa masuk ke Codex atau mengatur kunci API.
+
+Executable Windows tidak memiliki tanda tangan penerbit dan aplikasi macOS belum dinotariskan. Windows SmartScreen atau macOS Gatekeeper mungkin memperingatkan Anda tentang unduhan. Verifikasi dengan SHA256SUMS di halaman rilis dan ikuti aturan perangkat Anda untuk menjalankan perangkat lunak yang diunduh. Jalankan perintah untuk OS Anda dengan mengganti FILE dengan nama arsip atau executable yang diunduh. Bandingkan hash yang dihasilkan dengan entri untuk berkas tersebut.
+
+  macOS:    shasum -a 256 "FILE"
+  Linux:    sha256sum "FILE"
+  Windows:  Get-FileHash "FILE" -Algorithm SHA256     (PowerShell)
+
+Jalankan perintah dari terminal
+--------------------------------
+Contoh di bawah menggunakan codex-pool, yang tersedia di PATH setelah paket Python dipasang. Untuk aplikasi yang diunduh, gunakan pemanggilan yang sesuai dengan sistem Anda. Contoh ini menggunakan subperintah connection:
+
+  macOS:    "./Codex Pool Profiles.app/Contents/MacOS/Codex Pool Profiles" connection
+  Linux:    ./codex-pool connection
+  Windows:  .\codex-pool-cli-windows-x64.exe connection   (PowerShell, x64)
+            .\codex-pool-cli-windows-arm64.exe connection (PowerShell, ARM64)
+
+Gunakan path relatif terhadap direktori saat ini atau path absolut. Di Windows, unduh executable CLI yang sesuai secara terpisah dari halaman rilis. Biarkan panel desktop tetap berjalan saat menggunakan connection atau panel-link. Jika browser tidak terbuka, jalankan codex-pool panel-link lalu buka URL privat yang ditampilkan pada perangkat yang sama.
+
+Untuk memperbarui aplikasi, pilih Hentikan server lokal di panel lalu buka unduhan baru. Instance yang dijalankan dari terminal juga dapat dihentikan dengan Ctrl+C.
+
+Pasang dari kode sumber
+----------------------
+Gunakan Python 3.11 atau yang lebih baru. Klon repositori, masuk ke direktori tersebut, lalu buat virtual environment:
+
+  git clone https://github.com/DavidVoitenko/codex-pool-profiles.git
+  cd codex-pool-profiles
+  python -m venv .venv
+
+Aktifkan environment untuk shell Anda:
+
+  macOS/Linux:  source .venv/bin/activate
+  Windows:      .\.venv\Scripts\Activate.ps1    (PowerShell)
+
+Kemudian pasang dan buka panel:
+
+  python -m pip install .
   codex-pool serve --open
 
-Buat profil dan gunakan Sign in untuk membuka alur resmi di browser. Gunakan `codex-pool status PROFILE_ID` untuk memeriksa profil. Jika browser tidak terbuka, jalankan `codex-pool panel-link` dari terminal tepercaya. Gunakan `--data-dir` yang sama sebelum setiap subperintah jika Anda mengatur direktori profil khusus. Simpan tautan panel privat di perangkat ini. Direktori profil yang sudah ada tetap tersimpan secara lokal.
+Anda juga dapat memasang wheel proyek dengan pip. Source checkout berisi Start.command (macOS), Start.cmd (Windows), dan Start.sh (Linux). Di Linux, jalankan ./Start.sh dari terminal jika file manager tidak membuka shell script.
+
+Gunakan profil dengan Codex
+---------------------------
+Pasang Codex CLI resmi sebelum menggunakan Masuk:
+  https://learn.chatgpt.com/docs/codex/cli
+
+Buat profil dan pilih Masuk. Selesaikan proses resmi di browser lalu pilih Periksa status masuk. Pilih Buka Codex dan folder proyek untuk memulai profil di terminal. Di Linux, diperlukan pemilih berkas dan emulator terminal yang kompatibel. Anda juga dapat membuka Gunakan di terminal untuk melihat perintah profil yang dipilih. Misalnya, dari direktori proyek:
+
+  codex-pool run work
+
+Gunakan --cwd jika menjalankan aplikasi dari direktori lain:
+
+  codex-pool run work --cwd "PROJECT_DIR"
+
+Ganti work dengan ID profil. Untuk membuat profil dan masuk sepenuhnya dari terminal:
+
+  codex-pool add work --label Work
+  codex-pool login work
+  codex-pool status work
+
+Setiap profil memiliki CODEX_HOME sendiri. Codex menyimpan kredensialnya di keyring sistem; ketersediaannya bergantung pada sistem dan CLI yang terpasang. Opsi login --device-auth menggunakan alur perangkat resmi dari terminal interaktif jika akun atau organisasi Anda mengizinkannya.
+
+Jika panel tidak menemukan CLI resmi, mulai aplikasi dengan path executable khusus sebelum subperintah serve, atau tetapkan CODEX_POOL_CLI di environment yang menjalankan panel:
+
+  codex-pool --codex-path "PATH_TO_CODEX" serve --open
+
+Hentikan panel yang sedang berjalan terlebih dahulu untuk menerapkan perubahan path CLI, port, atau environment.
+
+Gunakan direktori profil privat
+-------------------------------
+Folder data default berada di akun pengguna Anda:
+
+  macOS:    ~/Library/Application Support/Codex Pool Profiles
+  Windows:  %LOCALAPPDATA%\Codex Pool Profiles
+  Linux:    $XDG_DATA_HOME/codex-pool-profiles
+            atau ~/.local/share/codex-pool-profiles
+
+Untuk menggantinya, tetapkan --data-dir sebelum setiap subperintah. Pilih folder lokal privat di luar source checkout dan folder bersama. Port 0 akan memilih port lokal kosong secara otomatis.
+
+  codex-pool --data-dir "PRIVATE_DIR" --port 0 serve --open
+  codex-pool --data-dir "PRIVATE_DIR" panel-link
+  codex-pool --data-dir "PRIVATE_DIR" connection
 
 Hubungkan klien API
 -------------------
+Proses masuk Codex dan gateway OpenAI API menggunakan kredensial terpisah. Di panel, buka Gateway API lokal. Pilih profil dan tetapkan kunci API sesi untuk proyek OpenAI Platform yang dimaksud. Kunci sesi tersimpan di memori sampai Anda menghapusnya atau menghentikan aplikasi.
+
+Untuk penggunaan berulang, Anda dapat mengatur nama variabel lingkungan yang menyimpan kunci proyek. Tetapkan nilainya di terminal yang akan menjalankan panel. Kunci sesi memiliki prioritas. Menghapusnya akan memulihkan pengaturan variabel lingkungan.
+
+Saat panel berjalan, ambil detail koneksi:
+
   codex-pool connection
 
-Atur kunci sesi di panel atau tentukan nama variabel lingkungan yang menyimpan kunci API untuk proyek OpenAI Platform yang Anda pilih. Gunakan endpoint lokal dan bearer token yang dicetak, lalu atur `X-Codex-Pool-Profile` ke ID profil tersebut. Gateway mendukung `GET /v1/models` dan `POST /v1/responses` tanpa streaming. Penggunaan API ditagihkan ke proyek yang dipilih. Setelah membuka panel kembali, ambil lagi koneksi terbaru. Jangan masukkan token lokal ke log bersama.
+Tetapkan base URL klien ke base_url yang dikembalikan. Gunakan api_key sebagai bearer token lokal dan kirim X-Codex-Pool-Profile dengan ID profil pilihan. Ambil nilai terbaru dari panel setelah memulai ulang. Simpan token dan tautan panel privat di perangkat ini. Di Windows, state koneksi runtime dilindungi DPAPI yang berlaku untuk pengguna.
+
+Ganti PORT dan LOCAL_TOKEN di bawah, lalu gunakan ID profil Anda sebagai pengganti work. Di Windows PowerShell, gunakan curl.exe untuk perintah ini.
+
+  curl "http://127.0.0.1:PORT/v1/models" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work"
+
+Pilih model Responses yang tersedia dan ganti ID model placeholder di examples/response.json. Jika mengunduh aplikasi, Anda dapat menyalin contoh tersebut dari repositori sumber. Permintaan Responses API dapat dikenai biaya OpenAI Platform:
+
+  curl "http://127.0.0.1:PORT/v1/responses" -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: work" -H "Content-Type: application/json" --data-binary "@examples/response.json"
+
+Gateway lokal menyediakan GET /v1/models dan POST /v1/responses tanpa streaming. Profil yang sama digunakan untuk seluruh permintaan dan gateway meneruskan kode status upstream seperti 429 untuk proyek pilihan.
+
+Bahasa, pengujian, dan tautan
+-----------------------------
+Jalankan codex-pool guide ru untuk membaca panduan cepat Rusia di terminal. Panel dan panduan mendukung en, ru, uk, es, pt, de, fr, it, pl, nl, sv, tr, hi, fil, dan id.
+
+Jalankan python -m unittest discover -s tests dari source checkout untuk menjalankan rangkaian pengujian offline.
+
+Codex authentication: https://learn.chatgpt.com/docs/auth
+OpenAI project keys: https://platform.openai.com/api-keys
+Laporkan masalah: https://github.com/DavidVoitenko/codex-pool-profiles/issues
+
+Lisensi MIT. Diterbitkan oleh Davyd Voitenko. Codex Pool Profiles adalah proyek independen. OpenAI mengoperasikan Codex CLI dan API resmi.

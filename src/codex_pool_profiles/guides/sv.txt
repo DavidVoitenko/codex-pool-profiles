@@ -1,18 +1,27 @@
 Codex Pool Profiles
 ===================
 
-Hantera lokala Codex CLI-profiler och välj uttryckligen ett OpenAI API-projekt. Varje profil har en egen Codex-hemkatalog. Installera den officiella Codex CLI separat för att kunna använda Sign in.
+Håll arbets- och privata Codex-sessioner i separata profiler. Via den lokala gatewayen kan du också välja vilket OpenAI Platform-projekt som hanterar varje API-begäran.
 
-Installera och öppna
---------------------
-Hämta och packa upp versionsarkivet för ditt operativsystem och din processor. Öppna `Start.command` på macOS, `codex-pool.exe` på Windows eller `codex-pool` på Linux. För en källinstallation krävs Python 3.11 eller senare; kör `python -m pip install .` i en virtuell miljö.
+Öppna och skapa en profil
+-------------------------
+Välj operativsystem och processor på https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest. Packa upp ZIP-filen på macOS och öppna Codex Pool Profiles.app. Öppna den nedladdade EXE-filen på Windows. Packa upp arkivet på Linux och kör codex-pool. Se den tekniska guiden på GitHub för installation från källkod.
+
+Starta panelen från en källkodsinstallation med:
 
   codex-pool serve --open
 
-Skapa en profil och använd Sign in för att öppna det officiella webbläsarflödet. Använd `codex-pool status PROFILE_ID` för att kontrollera en profil. Om webbläsaren inte öppnas kör du `codex-pool panel-link` från en betrodd terminal. Använd samma `--data-dir` före varje underkommando om du har konfigurerat en anpassad profilkatalog. Behåll den privata panellänken på den här enheten. Befintliga profilkataloger stannar lokalt.
+Appen öppnar en lokal panel i standardwebbläsaren. Välj språk, ange ett profilnamn, till exempel Arbete, och välj Skapa profil. Du kan skapa profiler innan du loggar in. Om webbläsaren inte öppnas använder du codex-pool panel-link för att hämta den privata panellänken. Använd den bara på den här enheten.
 
-Anslut en API-klient
---------------------
-  codex-pool connection
+Använd en profil med Codex
+--------------------------
+Installera den officiella Codex CLI från https://learn.chatgpt.com/docs/codex/cli. Välj Logga in för profilen och slutför den officiella inloggningen i webbläsaren. Välj Kontrollera inloggningsstatus för att bekräfta. Välj Öppna Codex och sedan projektmappen. På Linux krävs en kompatibel filväljare och terminalemulator. Du kan också öppna Använd i en terminal och köra kommandot från projektmappen. Varje profil har ett eget Codex-hem.
 
-Ange en sessionsnyckel i panelen eller namnet på miljövariabeln som innehåller API-nyckeln för det valda OpenAI Platform-projektet. Använd den lokala slutpunkt och bearer-token som skrivs ut, och ange profilen med `X-Codex-Pool-Profile`. Gatewayen stöder `GET /v1/models` och icke-strömmande `POST /v1/responses`. API-användningen debiteras det valda projektet. Hämta den aktuella anslutningen igen när du har öppnat panelen på nytt. Håll den lokala tokenen borta från delade loggar.
+Anslut en OpenAI API-klient
+---------------------------
+Öppna Lokal API-gateway. Välj en profil och ange en sessions-API-nyckel för det tillhörande OpenAI Platform-projektet, eller ange namnet på en miljövariabel som innehåller nyckeln. En sessionsnyckel ligger kvar i minnet tills du rensar den eller avslutar appen. Kör codex-pool connection medan panelen är öppen för att hämta basadressen och den lokala bearer-token. Använd båda i klienten och ange profil-ID:t i X-Codex-Pool-Profile.
+
+Gatewayen stöder GET /v1/models och icke-strömmande POST /v1/responses. API-användningen debiteras det valda projektet och använder dess egen projektnyckel. Hämta aktuella anslutningsuppgifter igen när du har öppnat appen på nytt. Behåll den lokala tokenen på den här enheten.
+
+Den tekniska guiden visar hur du kör kommandona med en nedladdad app och verifierar nedladdningar:
+https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

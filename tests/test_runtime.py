@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from unittest.mock import patch
 
+from codex_pool_profiles import desktop
 from codex_pool_profiles.cli import _open_browser, _serve
 from codex_pool_profiles.codex_cli import CodexCLI
 from codex_pool_profiles.runtime import (
@@ -141,6 +142,29 @@ class RuntimeTests(unittest.TestCase):
             _open_browser(link)
         self.assertIn("codex-pool panel-link", errors.getvalue())
         self.assertNotIn(link, errors.getvalue())
+
+    def test_desktop_reopen_reuses_live_service_and_reports_browser_failure(self):
+        state = Connection("http://127.0.0.1:7777/", "a" * 43, "b" * 43)
+        with (
+            patch.object(desktop.cli, "_current_state", return_value=state),
+            patch.object(desktop, "_start_server") as start,
+            patch.object(desktop, "_open_browser", return_value=False) as browser,
+            patch.object(desktop, "_show_error") as error,
+        ):
+            self.assertEqual(desktop.main([]), 1)
+        browser.assert_called_once_with(state.url + "#token=" + state.panel_token)
+        start.assert_not_called()
+        self.assertIn("The local panel is running", error.call_args.args[0])
+        self.assertNotIn(state.panel_token, error.call_args.args[0])
+
+    def test_desktop_server_reports_unreadable_profile_database_before_readiness(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            (data / "profiles.sqlite3").write_bytes(b"not a SQLite database")
+            error = data / "error.txt"
+            self.assertEqual(desktop._run_server(data, error), 1)
+            self.assertIn("not a database", error.read_text(encoding="utf-8"))
+            self.assertIsNone(read_state(data))
 
     def test_first_start_serves_requests_while_a_terminal_browser_waits(self):
         waiting = threading.Event()
