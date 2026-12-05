@@ -42,6 +42,27 @@ class ProviderTests(unittest.TestCase):
         )
         self.connection.close.assert_called_once_with()
 
+    @unittest.skipUnless(os.name == "posix", "POSIX certificate bundles")
+    def test_missing_openssl_paths_use_system_bundle_unless_trust_is_configured(self):
+        missing = ssl.get_default_verify_paths()._replace(cafile=None, capath=None)
+        bundle = "/etc/ssl/cert.pem"
+        with (
+            patch.dict(os.environ, clear=True),
+            patch.object(ssl, "get_default_verify_paths", return_value=missing) as defaults,
+            patch.object(os.path, "isfile", side_effect=lambda path: path == bundle),
+            patch.object(ssl.SSLContext, "load_verify_locations") as load_bundle,
+        ):
+            provider.request_api(TEST_KEY, "GET", "/v1/models")
+            load_bundle.assert_called_once_with(cafile=bundle)
+            load_bundle.reset_mock()
+
+            for name in ("SSL_CERT_FILE", "SSL_CERT_DIR"):
+                with patch.dict(os.environ, {name: "/custom"}):
+                    provider.request_api(TEST_KEY, "GET", "/v1/models")
+            defaults.return_value = missing._replace(capath="/trusted")
+            provider.request_api(TEST_KEY, "GET", "/v1/models")
+            load_bundle.assert_not_called()
+
     def test_post_preserves_input_bytes_and_relay_redacts_reflected_key(self):
         payload = b' {"model": "gpt-example", "input": "Sample", "max_output_tokens": 24000}\n'
         self.response.read.return_value = b'{"example":"' + TEST_KEY.encode("ascii") + b'"}'

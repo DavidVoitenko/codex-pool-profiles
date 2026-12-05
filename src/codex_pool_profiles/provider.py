@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import os
 import re
 import socket
 import ssl
@@ -16,6 +17,11 @@ MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 _TIMEOUT_SECONDS = 30
 _MAX_RETRY_AFTER_SECONDS = 3_600
 _HOST = "api.openai.com"
+_SYSTEM_CA_FILES = (
+    "/etc/ssl/cert.pem",
+    "/etc/ssl/certs/ca-certificates.crt",
+    "/etc/pki/tls/certs/ca-bundle.crt",
+)
 _ROUTES = {("GET", "/v1/models"), ("POST", "/v1/responses")}
 _API_KEY = re.compile(r"sk-[A-Za-z0-9_-]{16,509}")
 _INVALID_RESPONSE_BODY = (
@@ -134,6 +140,21 @@ def _validated_body(body: bytes, api_key: str) -> bytes | None:
     return None
 
 
+def _tls_context() -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_default_certs()
+    if os.name != "posix" or "SSL_CERT_FILE" in os.environ or "SSL_CERT_DIR" in os.environ:
+        return context
+    # Bundled OpenSSL can point into a Python installation on the build machine.
+    paths = ssl.get_default_verify_paths()
+    if paths.cafile is None and paths.capath is None:
+        for cafile in _SYSTEM_CA_FILES:
+            if os.path.isfile(cafile):
+                context.load_verify_locations(cafile=cafile)
+                break
+    return context
+
+
 def request_api(api_key: str, method: str, path: str, payload: bytes | None = None) -> Reply:
     if (method, path) not in _ROUTES:
         raise ProviderError(404, "unsupported_route", "This OpenAI API route is unavailable.")
@@ -149,8 +170,7 @@ def request_api(api_key: str, method: str, path: str, payload: bytes | None = No
     deadline_timer = None
     deadline = monotonic() + _TIMEOUT_SECONDS
     try:
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        context.load_default_certs()
+        context = _tls_context()
         connection = http.client.HTTPSConnection(_HOST, timeout=_TIMEOUT_SECONDS, context=context)
         connection.connect()
         remaining = deadline - monotonic()

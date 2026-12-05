@@ -277,6 +277,10 @@ class RuntimeTests(unittest.TestCase):
                     self.assertEqual(credentials["base_url"], url + "v1")
                     self.assertEqual(len(credentials["api_key"]), 43)
                     self.assertNotIn(credentials["api_key"], url)
+                    if os.name == "posix":
+                        child.terminate()
+                        child.wait(timeout=10)
+                        self.assertFalse((Path(temporary) / "connection.json").exists())
                 finally:
                     if child.poll() is None:
                         child.terminate()

@@ -7,15 +7,17 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
 import time
 import webbrowser
+from contextlib import ExitStack
 from dataclasses import asdict
 from importlib.resources import files
 from pathlib import Path
-from threading import Thread
+from threading import Thread, current_thread, main_thread
 
 from . import __version__
 from .codex_cli import CodexCLI, restore_external_library_path
@@ -203,16 +205,25 @@ def _serve_with_lease(
 ) -> int:
     from .web import make_server
 
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+
     token = secrets.token_urlsafe(32)
     panel_token = secrets.token_urlsafe(32)
     with make_server(
         Profiles(data), codex, token, port=port, panel_token=panel_token
-    ) as server:
+    ) as server, ExitStack() as handlers:
+        # Let termination unwind the same cleanup that stops pending browser logins.
+        if os.name == "posix" and current_thread() is main_thread():
+            for signum in (signal.SIGTERM, signal.SIGHUP):
+                if signal.getsignal(signum) == signal.SIG_DFL:
+                    handlers.callback(signal.signal, signum, signal.SIG_DFL)
+                    signal.signal(signum, terminate)
         state = Connection(
             f"http://127.0.0.1:{server.server_port}/", token, panel_token
         )
-        write_state(data, state)
         try:
+            write_state(data, state)
             _show_panel(state, open_browser, background=True)
             server.serve_forever()
         except KeyboardInterrupt:
