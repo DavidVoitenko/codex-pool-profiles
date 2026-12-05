@@ -27,9 +27,11 @@ class Profile:
 
 def default_data_dir() -> Path:
     if sys.platform == "win32":
-        local_appdata = os.environ.get("LOCALAPPDATA")
+        local_appdata = Path(os.environ.get("LOCALAPPDATA", ""))
         base = (
-            Path(local_appdata) if local_appdata else Path.home() / "AppData" / "Local"
+            local_appdata
+            if local_appdata.is_absolute()
+            else Path.home() / "AppData" / "Local"
         )
         return base / _APP_NAME
     if sys.platform == "darwin":

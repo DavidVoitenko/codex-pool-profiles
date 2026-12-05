@@ -396,6 +396,34 @@ class PanelTests(unittest.TestCase):
         self.worker.join(timeout=3)
         self.assertFalse(self.worker.is_alive())
 
+    @patch.object(provider, "request_api")
+    def test_shutdown_rejects_new_requests_before_listener_exits(self, request_api):
+        self.profiles.put("one", "Personal", "POOL_TEST_PROJECT_KEY")
+        proof = self.bootstrap()["csrf_token"]
+        shutdown_started = threading.Event()
+        with (
+            patch.object(self.server, "shutdown", side_effect=shutdown_started.set),
+            patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY}),
+        ):
+            self.assertEqual(
+                self.panel_json("/api/shutdown", {}, proof=proof), (200, {"ok": True})
+            )
+            self.assertTrue(shutdown_started.wait(timeout=3))
+            for path in ("/health", "/health?challenge=" + "x" * 43):
+                with self.subTest(path=path):
+                    status, _, body = self.request("GET", path)
+                    self.assertEqual(status, 503)
+                    self.assertNotIn("proof", json.loads(body))
+            self.assertEqual(
+                self.panel_json("/api/login", {"id": "one"}, proof=proof)[0], 503
+            )
+            self.assertEqual(
+                self.request("GET", "/v1/models", headers=self.gateway_headers("one"))[0],
+                503,
+            )
+        self.codex.start_login.assert_not_called()
+        request_api.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,6 +52,34 @@ class CLIPathTests(unittest.TestCase):
             self.assertEqual(codex_cli._find_executable(None), "/bin/codex")
             which.assert_called_once_with("codex")
 
+    def test_unix_standalone_install_is_found_without_a_path_entry(self):
+        root = Path(__file__).absolute().parent
+        installed = root / ".local" / "bin" / "codex"
+        for system, missed in (
+            ("linux", [call("codex")]),
+            ("darwin", [call(path) for path in codex_cli._MACOS_HOMEBREW_CODEX] + [call("codex")]),
+        ):
+            with (
+                self.subTest(system=system),
+                patch.object(codex_cli.sys, "platform", system),
+                patch.object(codex_cli.platform, "machine", return_value="arm64"),
+                patch.object(Path, "home", return_value=root),
+                patch.object(codex_cli.shutil, "which", side_effect=[None] * len(missed) + [str(installed)]) as which,
+            ):
+                self.assertEqual(codex_cli._find_executable(None), str(installed))
+                self.assertEqual(which.call_args_list, [*missed, call(str(installed))])
+
+    def test_windows_finds_official_standalone_install_when_path_is_stale(self):
+        root = Path(__file__).absolute().parent
+        installed = root / "Programs" / "OpenAI" / "Codex" / "bin" / "codex.exe"
+        with (
+            patch.object(codex_cli.sys, "platform", "win32"),
+            patch.dict(os.environ, {"LOCALAPPDATA": str(root)}, clear=True),
+            patch.object(codex_cli.shutil, "which", side_effect=[None, str(installed)]) as which,
+        ):
+            self.assertEqual(codex_cli._cli_command(None), (str(installed),))
+            self.assertEqual(which.call_args_list, [call("codex"), call(str(installed))])
+
     def test_homebrew_launcher_gets_homebrew_bin_with_finder_path(self):
         homebrew = "/opt/homebrew/bin/codex"
         bin_dir = str(Path(homebrew).parent)
@@ -99,7 +127,10 @@ class CodexCLITests(unittest.TestCase):
                 self.assertEqual(self.cli.run(self.home, project), 23)
             self.assertEqual(dict(os.environ), parent_environment)
         run.assert_called_once_with(
-            self.command, env={"CODEX_HOME": str(self.home), "PATH": "trusted path"}, cwd=project
+            self.command,
+            env={"CODEX_HOME": str(self.home), "PATH": "trusted path"},
+            cwd=project,
+            check=False,
         )
 
     def test_device_login_inherits_terminal(self):
@@ -139,6 +170,70 @@ class CodexCLITests(unittest.TestCase):
             run.return_value.returncode = 0
             self.assertEqual(second_cli.status(self.home), "signed_in")
             self.assertEqual(second_cli.start_login(other_home), "started")
+
+    def test_browser_launch_failure_reports_missing_or_unavailable(self):
+        cases = (
+            (FileNotFoundError("fixture"), "missing_cli", 127),
+            (PermissionError("private path"), "unavailable", 1),
+            (OSError("invalid executable"), "unavailable", 1),
+        )
+        for error, status, exit_code in cases:
+            with (
+                self.subTest(error=type(error)),
+                patch.object(codex_cli.subprocess, "Popen", side_effect=error),
+                patch.object(codex_cli, "Thread") as thread,
+            ):
+                self.assertEqual(self.cli.start_login(self.home), status)
+                self.assertEqual(self.cli.login(self.home), exit_code)
+                self.assertIsNone(CodexCLI._active_login)
+                thread.assert_not_called()
+
+    def test_login_timeout_lets_npm_forward_termination_before_escalating(self):
+        process = Mock()
+        process.poll.return_value = None
+        timeout = subprocess.TimeoutExpired("codex", 1)
+        process.wait.side_effect = [timeout, 0]
+        codex_cli._wait_for_browser_login(process)
+        self.assertEqual(process.mock_calls, [
+            call.wait(timeout=codex_cli._BROWSER_LOGIN_TIMEOUT),
+            call.poll(),
+            call.terminate(),
+            call.wait(timeout=codex_cli._LOGIN_STOP_TIMEOUT),
+        ])
+
+        process.reset_mock()
+        process.wait.side_effect = [timeout, timeout, 0]
+        codex_cli._wait_for_browser_login(process)
+        self.assertEqual(process.mock_calls[-2:], [call.kill(), call.wait()])
+
+    def test_close_only_stops_its_own_background_login(self):
+        with patch.object(codex_cli.shutil, "which", return_value=str(self.executable)):
+            other_cli = CodexCLI()
+        process = Mock()
+        process.poll.return_value = None
+        with (
+            patch.object(codex_cli.subprocess, "Popen", return_value=process) as popen,
+            patch.object(codex_cli, "Thread"),
+        ):
+            self.assertEqual(self.cli.start_login(self.home), "started")
+            other_cli.close()
+            self.assertEqual(self.cli.status(self.home), "pending")
+            process.terminate.assert_not_called()
+
+            self.cli.close()
+            self.cli.close()
+            process.terminate.assert_called_once_with()
+            process.wait.assert_called_once_with(timeout=codex_cli._LOGIN_STOP_TIMEOUT)
+            self.assertEqual(self.cli.start_login(self.home), "unavailable")
+            popen.assert_called_once()
+
+    def test_close_leaves_interactive_login_alone(self):
+        process = Mock()
+        process.wait.return_value = 0
+        with patch.object(codex_cli.subprocess, "Popen", return_value=process):
+            self.assertEqual(self.cli.login(self.home), 0)
+        self.cli.close()
+        process.terminate.assert_not_called()
 
     def test_status_returns_only_public_states(self):
         cases = (
@@ -185,27 +280,46 @@ class CodexCLITests(unittest.TestCase):
             popen.assert_not_called()
             run.assert_not_called()
 
+    def test_missing_cli_is_retried_after_installation(self):
+        with (
+            patch.object(codex_cli.shutil, "which", side_effect=[None, str(self.executable)]) as which,
+            patch.object(codex_cli.subprocess, "run") as run,
+        ):
+            cli = CodexCLI(str(self.executable))
+            run.return_value = subprocess.CompletedProcess([], 1, stdout=b"Not logged in\n")
+            self.assertEqual(cli.status(self.home), "signed_out")
+            self.assertEqual(cli.status(self.home), "signed_out")
+            self.assertEqual(which.call_args_list, [call(str(self.executable))] * 2)
+
     def test_windows_npm_shim_is_resolved_without_running_cmd(self):
         prefix = self.root / "npm & tools"
         shim = prefix / "codex.cmd"
-        native = (
-            prefix / "node_modules" / "@openai" / "codex-win32-x64" / "vendor"
-            / "x86_64-pc-windows-msvc" / "bin" / "codex.exe"
+        cases = (
+            ("AMD64", "x64", "x86_64-pc-windows-msvc", "bin"),
+            ("ARM64", "arm64", "aarch64-pc-windows-msvc", "bin"),
+            ("ARM64", "x64", "x86_64-pc-windows-msvc", "bin"),
+            ("ARM64", "arm64", "aarch64-pc-windows-msvc", ""),
         )
-        native.parent.mkdir(parents=True)
-        native.touch()
-        with (
-            patch("codex_pool_profiles.codex_cli.sys.platform", "win32"),
-            patch("codex_pool_profiles.codex_cli.platform.machine", return_value="AMD64"),
-            patch("codex_pool_profiles.codex_cli.shutil.which", return_value=str(shim)),
-            patch("codex_pool_profiles.codex_cli.subprocess.run") as run,
-        ):
-            cli = CodexCLI()
-            cli.run(self.home)
-            self.assertEqual(run.call_args.args[0], [str(native), *self.command[1:]])
-            self.assertFalse(run.call_args.kwargs.get("shell", False))
-            native.unlink()
-            self.assertEqual(CodexCLI().status(self.home), "missing_cli")
+        for architecture, package, target, subdir in cases:
+            native = (
+                prefix / "node_modules" / "@openai" / f"codex-win32-{package}"
+                / "vendor" / target / subdir / "codex.exe"
+            )
+            native.parent.mkdir(parents=True, exist_ok=True)
+            native.touch()
+            with (
+                self.subTest(architecture=architecture, package=package, subdir=subdir),
+                patch.object(codex_cli.sys, "platform", "win32"),
+                patch.object(codex_cli.platform, "machine", return_value=architecture),
+                patch.object(codex_cli.shutil, "which", return_value=str(shim)),
+                patch.object(codex_cli.subprocess, "run") as run,
+            ):
+                cli = CodexCLI()
+                cli.run(self.home)
+                self.assertEqual(run.call_args.args[0], [str(native), *self.command[1:]])
+                self.assertFalse(run.call_args.kwargs.get("shell", False))
+                native.unlink()
+                self.assertEqual(CodexCLI().status(self.home), "missing_cli")
 
 
 if __name__ == "__main__":

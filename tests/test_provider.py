@@ -163,6 +163,24 @@ class ProviderTests(unittest.TestCase):
                     self.assertIn(b'"code":"invalid_upstream_response"', reply.body)
         self.assertEqual(self.connection.request.call_count, 2)
 
+    def test_confirmed_429_survives_transport_failure_while_reading_body(self):
+        self.response.status = 429
+        self.response.getheader.return_value = "25"
+        for error in (TimeoutError(), ConnectionResetError()):
+            with self.subTest(error=type(error).__name__):
+                self.response.read.side_effect = error
+                reply = provider.request_api(TEST_KEY, "GET", "/v1/models")
+                self.assertEqual((reply.status, reply.retry_after), (429, "25"))
+                self.assertIn(b'"code":"invalid_upstream_response"', reply.body)
+        self.assertEqual(self.connection.request.call_count, 2)
+
+    def test_informational_response_is_never_relayed_as_final_status(self):
+        self.response.status = 103
+        self.response.read.return_value = b""
+        with self.assertRaises(provider.ProviderError) as caught:
+            provider.request_api(TEST_KEY, "GET", "/v1/models")
+        self.assertEqual((caught.exception.status, caught.exception.code), (502, "invalid_upstream_response"))
+
     def test_retry_after_accepts_only_bounded_dates_and_seconds(self):
         now = datetime.now(timezone.utc)
         soon = format_datetime(now + timedelta(minutes=2), usegmt=True)

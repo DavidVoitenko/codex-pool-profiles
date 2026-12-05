@@ -11,7 +11,9 @@ extract it, and open the codex-pool executable. On macOS you can open
 Start.command from the extracted archive. A graphical session opens your default
 browser. If the browser does not open, use codex-pool panel-link in the same
 profile directory to get a private browser URL. Keep that link on this device.
-The panel and profile database work without a provider account.
+In a portable archive, run commands from its directory as ./codex-pool on macOS
+or Linux, and .\codex-pool.exe in Windows PowerShell. Use another terminal while
+the panel is running. The panel and profile database work without a provider account.
 
 For the source build, use Python 3.11 or later in a virtual environment:
 
@@ -44,7 +46,9 @@ Use these commands for an interactive terminal profile:
 On macOS the app checks standard Homebrew locations, then PATH. To select a
 different official executable, start with --codex-path pointing to it. The app can also take that path from CODEX_POOL_CLI.
 The --device-auth option uses the official device flow from an interactive
-terminal, subject to your account or organization settings.
+terminal, subject to your account or organization settings. Stop and reopen an
+existing panel to apply a different port, executable path or environment. After
+reopening, run connection again to retrieve the current local API token.
 
 Connect an API client
 ---------------------
@@ -65,14 +69,16 @@ local token, list available models:
 Choose a model from that response and replace the example model ID before a
 Responses API request. This request may incur OpenAI Platform charges:
 
-  curl http://127.0.0.1:PORT/v1/responses -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: personal" -H "Content-Type: application/json" --data-binary @examples/response.json
+  curl http://127.0.0.1:PORT/v1/responses -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: personal" -H "Content-Type: application/json" --data-binary "@examples/response.json"
 
 In Windows PowerShell, use curl.exe for these examples. The gateway returns
 non-streaming JSON, forwards errors such as 429 for the selected project, and
 keeps the selection for the complete request. Authorization is for a trusted
 local client. Keep the token and local endpoint on this device. The default
-profile directory belongs to this application and can be overridden with
---data-dir. Stop the panel from the browser or with Ctrl+C in its terminal.
+profile directory belongs to this application. Use a private local folder when
+overriding it with --data-dir, and pass that option before the subcommand. On
+Windows, connection tokens are stored with user-scoped DPAPI protection. Stop
+the previous instance before opening an updated binary. Stop the panel from the browser or with Ctrl+C in its terminal.
 
 Languages and checks
 --------------------

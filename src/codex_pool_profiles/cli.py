@@ -15,6 +15,7 @@ import webbrowser
 from dataclasses import asdict
 from importlib.resources import files
 from pathlib import Path
+from threading import Thread
 
 from . import __version__
 from .codex_cli import CodexCLI, restore_external_library_path
@@ -134,63 +135,93 @@ def _panel_link(state: Connection) -> str:
     return state.url + "#token=" + state.panel_token
 
 
-def _show_panel(state: Connection, open_browser: bool) -> None:
-    print(state.url, flush=True)
-    if not open_browser:
-        return
-    link = _panel_link(state)
+def _open_browser(link: str) -> None:
     launcher = (
         shutil.which("xdg-open")
         if sys.platform.startswith("linux") and getattr(sys, "frozen", False)
         else None
     )
-    if launcher:
-        env = os.environ.copy()
-        restore_external_library_path(env)
-        subprocess.Popen(
-            [launcher, link],
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+    try:
+        if launcher:
+            env = os.environ.copy()
+            restore_external_library_path(env)
+            process = subprocess.Popen(
+                [launcher, link],
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            opened = process.wait() == 0
+        else:
+            opened = webbrowser.open(link)
+    except (OSError, webbrowser.Error):
+        opened = False
+    if not opened:
+        print(
+            "The panel is running. Use codex-pool panel-link to get its private browser link.",
+            file=sys.stderr,
+            flush=True,
         )
-    else:
-        webbrowser.open(link)
+
+
+def _show_panel(
+    state: Connection, open_browser: bool, *, background: bool = False
+) -> None:
+    print(state.url, flush=True)
+    if open_browser:
+        link = _panel_link(state)
+        if background:
+            Thread(target=_open_browser, args=(link,), daemon=True).start()
+        else:
+            _open_browser(link)
 
 
 def _serve(data: Path, codex: CodexCLI, port: int, open_browser: bool) -> int:
-    from .web import make_server
-
     if not 0 <= port <= 65535:
         raise ValueError("port must be from 0 to 65535")
-    try:
-        with server_lease(data):
-            token = secrets.token_urlsafe(32)
-            panel_token = secrets.token_urlsafe(32)
-            with make_server(
-                Profiles(data), codex, token, port=port, panel_token=panel_token
-            ) as server:
-                state = Connection(
-                    f"http://127.0.0.1:{server.server_port}/", token, panel_token
-                )
-                write_state(data, state)
-                try:
-                    _show_panel(state, open_browser)
-                    server.serve_forever()
-                except KeyboardInterrupt:
-                    pass
-                finally:
-                    state_path(data).unlink(missing_ok=True)
-    except AlreadyRunning:
-        for _ in range(10):
+    deadline = time.monotonic() + 3
+    while True:
+        try:
+            with server_lease(data):
+                return _serve_with_lease(data, codex, port, open_browser)
+        except AlreadyRunning:
             state = _current_state(data)
             if state is not None:
                 _show_panel(state, open_browser)
                 return 0
+            if time.monotonic() >= deadline:
+                raise ValueError(
+                    "this profile directory is in use, but its local panel is not ready. "
+                    "Close the previous instance if it is still running"
+                ) from None
             time.sleep(0.1)
-        raise ValueError(
-            "this profile directory is in use, but its local panel is not ready"
-        ) from None
+
+
+def _serve_with_lease(
+    data: Path, codex: CodexCLI, port: int, open_browser: bool
+) -> int:
+    from .web import make_server
+
+    token = secrets.token_urlsafe(32)
+    panel_token = secrets.token_urlsafe(32)
+    with make_server(
+        Profiles(data), codex, token, port=port, panel_token=panel_token
+    ) as server:
+        state = Connection(
+            f"http://127.0.0.1:{server.server_port}/", token, panel_token
+        )
+        write_state(data, state)
+        try:
+            _show_panel(state, open_browser, background=True)
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                codex.close()
+            finally:
+                state_path(data).unlink(missing_ok=True)
     return 0
 
 

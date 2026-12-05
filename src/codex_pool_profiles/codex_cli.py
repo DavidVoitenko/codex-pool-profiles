@@ -13,6 +13,7 @@ from threading import Lock, Thread
 _KEYRING_CONFIG = 'cli_auth_credentials_store="keyring"'
 _COMMAND_TIMEOUT = 10
 _BROWSER_LOGIN_TIMEOUT = 600
+_LOGIN_STOP_TIMEOUT = 2
 _BUSY = 75
 _MISSING_EXECUTABLE = 127
 _MACOS_HOMEBREW_CODEX = ("/opt/homebrew/bin/codex", "/usr/local/bin/codex")
@@ -46,7 +47,17 @@ def _find_executable(path: str | None) -> str | None:
             found = shutil.which(candidate)
             if found:
                 return found
-    return shutil.which("codex")
+    found = shutil.which("codex")
+    if found is not None:
+        return found
+    if sys.platform == "win32":
+        local_appdata = os.environ.get("LOCALAPPDATA")
+        if local_appdata and Path(local_appdata).is_absolute():
+            installed = Path(local_appdata) / "Programs" / "OpenAI" / "Codex" / "bin"
+            return shutil.which(str(installed / "codex.exe"))
+    if sys.platform in {"darwin", "linux"}:
+        return shutil.which(str(Path.home() / ".local" / "bin" / "codex"))
+    return None
 
 
 def _cli_command(path: str | None) -> tuple[str, ...]:
@@ -70,21 +81,25 @@ def _cli_command(path: str | None) -> tuple[str, ...]:
     scope = node_modules / "@openai"
     codex_package = scope / "codex"
     arch = platform.machine().lower()
+    x64 = ("codex-win32-x64", "x86_64-pc-windows-msvc")
     if arch in {"amd64", "x86_64"}:
-        package, target = "codex-win32-x64", "x86_64-pc-windows-msvc"
+        targets = (x64,)
     elif arch in {"arm64", "aarch64"}:
-        package, target = "codex-win32-arm64", "aarch64-pc-windows-msvc"
+        # npm run under x64 Node on Windows ARM64 installs the x64 package.
+        targets = (("codex-win32-arm64", "aarch64-pc-windows-msvc"), x64)
     else:
         return ()
-    for package_root in (
-        codex_package / "node_modules" / "@openai" / package,
-        scope / package,
-        codex_package,
-    ):
-        vendor = package_root / "vendor" / target
-        for binary in (vendor / "bin" / "codex.exe", vendor / "codex" / "codex.exe"):
-            if binary.is_file():
-                return (str(binary),)
+    for package, target in targets:
+        for package_root in (
+            codex_package / "node_modules" / "@openai" / package,
+            scope / package,
+            codex_package,
+        ):
+            vendor = package_root / "vendor" / target
+            for subdir in ("bin", "codex", ""):
+                binary = vendor / subdir / "codex.exe"
+                if binary.is_file():
+                    return (str(binary),)
     return ()
 
 
@@ -119,6 +134,19 @@ def _wait_for_browser_login(process: subprocess.Popen[bytes]) -> None:
     try:
         process.wait(timeout=_BROWSER_LOGIN_TIMEOUT)
     except subprocess.TimeoutExpired:
+        with CodexCLI._login_lock:
+            _stop_login_process(process)
+
+
+def _stop_login_process(process: subprocess.Popen[bytes]) -> None:
+    if process.poll() is not None:
+        return
+    # The npm launcher on older Node versions forwards SIGTERM to native Codex.
+    # Give it time to do so before terminating the launcher itself.
+    process.terminate()
+    try:
+        process.wait(timeout=_LOGIN_STOP_TIMEOUT)
+    except subprocess.TimeoutExpired:
         process.kill()
         process.wait()
 
@@ -130,7 +158,17 @@ class CodexCLI:
     _active_login: tuple[Path, subprocess.Popen[bytes]] | None = None
 
     def __init__(self, path: str | None = None) -> None:
+        self._path = path
         self._command = _cli_command(path)
+        self._browser_login: subprocess.Popen[bytes] | None = None
+        self._browser_login_closed = False
+
+    def _ensure_command(self) -> bool:
+        if not self._command:
+            found = _cli_command(self._path)
+            if found:
+                self._command = found
+        return bool(self._command)
 
     @classmethod
     def _active_home(cls) -> Path | None:
@@ -149,7 +187,7 @@ class CodexCLI:
     def _spawn_login(
         self, home: Path, *, device: bool, background: bool
     ) -> subprocess.Popen[bytes] | int:
-        if not self._command:
+        if not self._ensure_command():
             return _MISSING_EXECUTABLE
         home = home.resolve()
         args = self._args("login")
@@ -157,6 +195,8 @@ class CodexCLI:
             args.append("--device-auth")
         stdio = subprocess.DEVNULL if background else None
         with CodexCLI._login_lock:
+            if background and self._browser_login_closed:
+                return 1
             if CodexCLI._active_home() is not None:
                 return _BUSY
             try:
@@ -168,9 +208,13 @@ class CodexCLI:
                     stdout=stdio,
                     stderr=stdio,
                 )
-            except OSError:
+            except FileNotFoundError:
                 return _MISSING_EXECUTABLE
+            except OSError:
+                return 1
             CodexCLI._active_login = (home, process)
+            if background:
+                self._browser_login = process
         return process
 
     def login(self, home: Path, *, device: bool = False) -> int:
@@ -184,12 +228,22 @@ class CodexCLI:
         """Start the official browser login without exposing CLI diagnostics."""
         process = self._spawn_login(home, device=False, background=True)
         if isinstance(process, int):
-            return "busy" if process == _BUSY else "missing_cli"
+            return {_BUSY: "busy", _MISSING_EXECUTABLE: "missing_cli"}.get(
+                process, "unavailable"
+            )
         Thread(target=_wait_for_browser_login, args=(process,), daemon=True).start()
         return "started"
 
+    def close(self) -> None:
+        """Stop a pending browser login initiated by this bridge instance."""
+        with CodexCLI._login_lock:
+            self._browser_login_closed = True
+            if self._browser_login is not None:
+                _stop_login_process(self._browser_login)
+                self._browser_login = None
+
     def status(self, home: Path) -> str:
-        if not self._command:
+        if not self._ensure_command():
             return "missing_cli"
         home = home.resolve()
         with CodexCLI._login_lock:
@@ -204,6 +258,7 @@ class CodexCLI:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 timeout=_COMMAND_TIMEOUT,
+                check=False,
             )
         except FileNotFoundError:
             return "missing_cli"
@@ -220,7 +275,7 @@ class CodexCLI:
         return "unavailable"
 
     def logout(self, home: Path) -> int:
-        if not self._command:
+        if not self._ensure_command():
             return _MISSING_EXECUTABLE
         home = home.resolve()
         with CodexCLI._login_lock:
@@ -235,6 +290,7 @@ class CodexCLI:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=_COMMAND_TIMEOUT,
+                    check=False,
                 ).returncode
             except FileNotFoundError:
                 return _MISSING_EXECUTABLE
@@ -243,13 +299,14 @@ class CodexCLI:
 
     def run(self, home: Path, directory: Path | None = None) -> int:
         """Open interactive Codex from a directory chosen in the terminal."""
-        if not self._command:
+        if not self._ensure_command():
             return _MISSING_EXECUTABLE
         try:
             return subprocess.run(
                 self._args(),
                 env=_profile_environment(home.resolve(), self._command[0]),
                 cwd=directory,
+                check=False,
             ).returncode
         except FileNotFoundError:
             return _MISSING_EXECUTABLE

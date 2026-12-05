@@ -1,3 +1,5 @@
+import http.client
+import io
 import json
 import os
 import re
@@ -7,9 +9,13 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from unittest.mock import patch
 
+from codex_pool_profiles.cli import _open_browser, _serve
+from codex_pool_profiles.codex_cli import CodexCLI
 from codex_pool_profiles.runtime import (
     AlreadyRunning,
     Connection,
@@ -37,6 +43,10 @@ class RuntimeTests(unittest.TestCase):
             self.assertIsNone(read_state(data))
             write_state(data, Connection("http://127.0.0.1:6123/", token, token))
             self.assertEqual(read_state(data), ("http://127.0.0.1:6123/", token, token))
+            if os.name == "nt":
+                self.assertNotIn(
+                    token.encode(), (data / "connection.json").read_bytes()
+                )
             if os.name == "posix":
                 self.assertEqual(
                     (data / "connection.json").stat().st_mode & 0o777, 0o600
@@ -79,6 +89,130 @@ class RuntimeTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join()
+
+    def _shutdown(self, state: Connection) -> int:
+        origin = state.url.removesuffix("/")
+        port = int(origin.rsplit(":", 1)[1])
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=4)
+        try:
+            connection.request(
+                "GET", "/api/profiles", headers={"X-Panel-Token": state.panel_token}
+            )
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            proof = json.loads(response.read())["csrf_token"]
+            connection.request(
+                "POST",
+                "/api/shutdown",
+                b"{}",
+                {
+                    "Origin": origin,
+                    "X-Panel-Token": state.panel_token,
+                    "X-CSRF-Token": proof,
+                    "Content-Type": "application/json",
+                },
+            )
+            response = connection.getresponse()
+            response.read()
+            return response.status
+        finally:
+            connection.close()
+
+    def _wait_healthy(
+        self, data: Path, previous: Connection | None = None
+    ) -> Connection:
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            state = read_state(data)
+            if state is not None and state != previous and healthy(state):
+                return state
+            time.sleep(0.05)
+        self.fail("local panel did not become ready")
+
+    def test_browser_failure_prints_the_fallback_without_disclosing_the_link(self):
+        errors = io.StringIO()
+        link = "http://127.0.0.1:7777/#token=private-test-link"
+        with (
+            patch(
+                "codex_pool_profiles.cli.webbrowser.open", side_effect=OSError("failed")
+            ),
+            redirect_stderr(errors),
+        ):
+            _open_browser(link)
+        self.assertIn("codex-pool panel-link", errors.getvalue())
+        self.assertNotIn(link, errors.getvalue())
+
+    def test_first_start_serves_requests_while_a_terminal_browser_waits(self):
+        waiting = threading.Event()
+        release = threading.Event()
+        observed = []
+
+        def terminal_browser(_):
+            waiting.set()
+            return release.wait(timeout=10)
+
+        with tempfile.TemporaryDirectory() as temporary, redirect_stdout(io.StringIO()):
+            data = Path(temporary)
+            with patch(
+                "codex_pool_profiles.cli.webbrowser.open", side_effect=terminal_browser
+            ):
+                service = threading.Thread(
+                    target=lambda: observed.append(_serve(data, CodexCLI(), 0, True)),
+                    daemon=True,
+                )
+                service.start()
+                try:
+                    self.assertTrue(waiting.wait(timeout=8))
+                    state = self._wait_healthy(data)
+                    self.assertEqual(self._shutdown(state), 200)
+                finally:
+                    release.set()
+                    service.join(timeout=8)
+            self.assertFalse(service.is_alive())
+            self.assertEqual(observed, [0])
+
+    def test_stop_then_immediate_start_rotates_tokens_and_serves_the_same_port(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            command = [
+                sys.executable,
+                "-m",
+                "codex_pool_profiles",
+                "--data-dir",
+                temporary,
+            ]
+            processes = []
+
+            def start(port):
+                child = subprocess.Popen(
+                    command + ["--port", str(port), "serve"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                )
+                processes.append(child)
+                return child
+
+            try:
+                first_process = start(0)
+                first = self._wait_healthy(data)
+                self.assertEqual(self._shutdown(first), 200)
+                second_process = start(
+                    int(first.url.removesuffix("/").rsplit(":", 1)[1])
+                )
+                second = self._wait_healthy(data, first)
+                self.assertEqual(first_process.wait(timeout=6), 0)
+                self.assertEqual(second.url, first.url)
+                self.assertNotEqual(second.api_key, first.api_key)
+                self.assertNotEqual(second.panel_token, first.panel_token)
+                self.assertFalse(healthy(first))
+                self.assertIsNone(second_process.poll())
+                self.assertEqual(self._shutdown(second), 200)
+                self.assertEqual(second_process.wait(timeout=6), 0)
+            finally:
+                for process in processes:
+                    if process.poll() is None:
+                        process.terminate()
+                    process.communicate(timeout=10)
 
     def test_public_cli_persists_profiles_and_reopens_the_same_local_server(self):
         with tempfile.TemporaryDirectory(prefix="pool-Юникод ") as temporary:

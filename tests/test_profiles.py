@@ -34,6 +34,24 @@ class ProfilesTests(unittest.TestCase):
             [Profile("work-1", "New label", ""), Profile("z", "Last", "")],
         )
 
+    def test_existing_unicode_data_directory_and_profile_limits(self):
+        data_dir = self.root / "Мария 李" / "Профили 🛰"
+        initial = Profiles(data_dir)
+        identifier = "A" * 40
+        label = "🛰" * 120
+        api_key_env = "_" + "A" * 127
+        initial.put(identifier, label, api_key_env)
+        home = initial.codex_home(identifier)
+        existing_auth = home / "auth.json"
+        existing_auth.write_text("synthetic", encoding="utf-8")
+
+        reopened = Profiles(data_dir)
+        self.assertEqual(reopened.get(identifier), Profile(identifier.lower(), label, api_key_env))
+        reopened.put(identifier.lower(), "Updated", api_key_env)
+        self.assertEqual(reopened.list(), [Profile(identifier.lower(), "Updated", api_key_env)])
+        self.assertEqual(reopened.codex_home(identifier), home)
+        self.assertEqual(existing_auth.read_text(encoding="utf-8"), "synthetic")
+
     def test_database_stores_only_environment_variable_name(self):
         with patch.dict(os.environ, {"TEST_KEY": "synthetic-secret-value"}):
             self.profiles.put("work", "Work", "TEST_KEY")
@@ -139,7 +157,7 @@ class ProfilesTests(unittest.TestCase):
 
 class DefaultDataDirTests(unittest.TestCase):
     def test_platform_paths(self):
-        home = Path("example").absolute()
+        home = Path("Мария 李 🛰").absolute()
         xdg = home / "xdg"
         local = home / "local"
         app = "Codex Pool Profiles"
@@ -148,6 +166,7 @@ class DefaultDataDirTests(unittest.TestCase):
             ("darwin", {}, home / "Library" / "Application Support" / app),
             ("win32", {}, home / "AppData" / "Local" / app),
             ("win32", {"LOCALAPPDATA": str(local)}, local / app),
+            ("win32", {"LOCALAPPDATA": "relative"}, home / "AppData" / "Local" / app),
             ("linux", {}, linux_default),
             ("linux", {"XDG_DATA_HOME": str(xdg)}, xdg / "codex-pool-profiles"),
             ("linux", {"XDG_DATA_HOME": "relative"}, linux_default),

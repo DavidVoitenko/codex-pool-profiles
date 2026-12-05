@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import errno
 import hashlib
 import hmac
@@ -92,11 +93,15 @@ def state_path(directory: Path) -> Path:
 def write_state(directory: Path, state: Connection) -> None:
     temporary = None
     try:
-        with NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=directory, delete=False
-        ) as handle:
+        payload = json.dumps(state._asdict()).encode("utf-8")
+        if os.name == "nt":
+            from .windows_security import protect
+
+            encrypted = base64.b64encode(protect(payload)).decode("ascii")
+            payload = json.dumps({"dpapi_v1": encrypted}).encode("ascii")
+        with NamedTemporaryFile(mode="wb", dir=directory, delete=False) as handle:
             temporary = Path(handle.name)
-            json.dump(state._asdict(), handle)
+            handle.write(payload)
         temporary.replace(state_path(directory))
     finally:
         if temporary is not None:
@@ -118,6 +123,15 @@ def read_state(directory: Path) -> Connection | None:
             return None
         with path.open("rb") as handle:
             value = json.loads(handle.read(4096))
+        if os.name == "nt":
+            from .windows_security import unprotect
+
+            if not isinstance(value, dict) or set(value) != {"dpapi_v1"}:
+                return None
+            encrypted = value["dpapi_v1"]
+            if not isinstance(encrypted, str):
+                return None
+            value = json.loads(unprotect(base64.b64decode(encrypted, validate=True)))
         if not isinstance(value, dict):
             return None
         url, token, panel_token = (

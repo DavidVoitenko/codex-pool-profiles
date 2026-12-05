@@ -3,6 +3,7 @@ import importlib.metadata
 import platform
 import shutil
 import ssl
+import stat
 import subprocess
 import sys
 import sysconfig
@@ -96,28 +97,42 @@ def build(output: Path, expected_platform: str | None) -> Path:
         }
         if system == "macos":
             files.update({name: PROJECT / name for name in ("Start.command", "Start.sh")})
+        executables = {exe_name, "Start.command", "Start.sh"}
+
+        def file_mode(name: str) -> int:
+            return 0o755 if name in executables else 0o644
+
+        def tar_metadata(member: tarfile.TarInfo) -> tarfile.TarInfo:
+            member.mode = file_mode(member.name)
+            member.uid = member.gid = 0
+            member.uname = member.gname = ""
+            return member
+
         archive = workspace / archive_name
         smoke_dir = workspace / "portable check Ж"
         smoke_dir.mkdir()
         if system == "windows":
-            with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+            with zipfile.ZipFile(archive, "w") as zipped:
                 for name, path in files.items():
-                    zipped.write(path, name)
+                    member = zipfile.ZipInfo.from_file(path, name)
+                    member.create_system = 3
+                    member.external_attr = (stat.S_IFREG | file_mode(name)) << 16
+                    member.compress_type = zipfile.ZIP_DEFLATED
+                    with path.open("rb") as source, zipped.open(member, "w") as bundled:
+                        shutil.copyfileobj(source, bundled)
             with zipfile.ZipFile(archive) as zipped:
                 zipped.extractall(smoke_dir)
         else:
             with tarfile.open(archive, "w:gz", dereference=True) as tarred:
                 for name, path in files.items():
-                    tarred.add(path, name, recursive=False)
+                    tarred.add(path, name, recursive=False, filter=tar_metadata)
             with tarfile.open(archive, "r:gz") as tarred:
                 tarred.extractall(smoke_dir, filter="data")
+        launch = smoke_dir / ("Start.command" if system == "macos" else exe_name)
         subprocess.run(
-            [sys.executable, str(PROJECT / "scripts" / "smoke_install.py"), str(smoke_dir / exe_name)],
+            [sys.executable, str(PROJECT / "scripts" / "smoke_install.py"), "--default-launch", str(launch)],
             check=True,
         )
-        if system == "macos":
-            subprocess.run([str(smoke_dir / "Start.command"), "--help"], cwd=workspace, check=True,
-                           stdout=subprocess.DEVNULL)
         shutil.copyfile(archive, output / archive_name)
     released = output / archive_name
     write_checksum(released)

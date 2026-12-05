@@ -1,13 +1,16 @@
+import argparse
 import json
 import os
 import queue
 import re
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -21,15 +24,38 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
-def check(command: list[str], workspace: Path) -> None:
+def check(command: list[str], workspace: Path, default_launch: bool) -> None:
     if Path(command[0]).name.lower() in {"start.sh", "start.command", "start.cmd"}:
         (workspace / "codex_pool_profiles.py").write_text(
             'raise SystemExit("The working directory shadowed the application")\n', encoding="utf-8"
         )
     system_variables = ("PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR")
     env = {name: os.environ[name] for name in system_variables if name in os.environ}
-    env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8", POOL_SMOKE_KEY=TEST_KEY)
+    env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8", POOL_SMOKE_KEY=TEST_KEY,
+               CODEX_POOL_CLI=str(workspace / "unused test executable"))
     data = [*command, "--data-dir", str(workspace / "profile data Ж")]
+    serve = [*data, "--port", "0", "serve"]
+    browser_log = workspace / "browser-url.txt"
+    if default_launch:
+        # A no-argument launch uses the platform's default data directory.
+        home = workspace / "test home"
+        home.mkdir()
+        env.update(HOME=str(home), USERPROFILE=str(home), LOCALAPPDATA=str(home / "AppData" / "Local"),
+                   XDG_DATA_HOME=str(home / "data"), POOL_SMOKE_BROWSER_LOG=str(browser_log))
+        helper = workspace / "browser helper.py"
+        helper.write_text(
+            'import os, sys\nfrom pathlib import Path\n'
+            'Path(os.environ["POOL_SMOKE_BROWSER_LOG"]).write_text(sys.argv[1], encoding="utf-8")\n',
+            encoding="utf-8",
+        )
+        env["BROWSER"] = shlex.join([sys.executable, "-I", str(helper), "%s"])
+        if sys.platform.startswith("linux"):
+            # Frozen Linux uses xdg-open directly. Put the fixture first on PATH.
+            launcher = workspace / "xdg-open"
+            launcher.write_text('#!/bin/sh\nprintf "%s" "$1" > "$POOL_SMOKE_BROWSER_LOG"\n', encoding="utf-8")
+            launcher.chmod(0o700)
+            env["PATH"] = str(workspace) + os.pathsep + env.get("PATH", os.defpath)
+        data = serve = command
     options = dict(cwd=workspace, env=env, encoding="utf-8", errors="replace",
                    stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
     guide = subprocess.run([*command, "guide", "ru"], check=True, stdout=subprocess.PIPE,
@@ -43,7 +69,7 @@ def check(command: list[str], workspace: Path) -> None:
     require(TEST_LABEL in json.dumps(json.loads(profiles), ensure_ascii=False), "The profile did not persist")
 
     options["stderr"] = subprocess.STDOUT
-    server = subprocess.Popen([*data, "--port", "0", "serve"], stdout=subprocess.PIPE,
+    server = subprocess.Popen(serve, stdout=subprocess.PIPE,
                               start_new_session=os.name != "nt", **options)
     lines: queue.SimpleQueue[str] = queue.SimpleQueue()
     output: list[str] = []
@@ -71,15 +97,26 @@ def check(command: list[str], workspace: Path) -> None:
             require(response.headers.get_content_type() == "text/html", "Local panel did not return HTML")
             html = response.read().decode("utf-8")
         require("Codex Pool Profiles" in html, "The packaged local panel is missing")
-        assets = ["labels.js", "panel.js"]
+        assets = [("href", "panel.css", "text/css"), ("src", "labels.js", "javascript"),
+                  ("src", "panel.js", "javascript")]
         asset_bodies = []
-        for name in assets:
-            require(f'src="/{name}"' in html, f"The local panel does not load {name}")
+        for attribute, name, content_type in assets:
+            require(f'{attribute}="/{name}"' in html, f"The local panel does not load {name}")
             with opener.open(url + name, timeout=8) as response:
-                require("javascript" in response.headers.get_content_type(), f"Incorrect type for {name}")
-                asset_bodies.append(response.read().decode("utf-8"))
+                require(content_type in response.headers.get_content_type(), f"Incorrect type for {name}")
+                body = response.read().decode("utf-8")
+                require(bool(body.strip()), f"The local panel asset {name} is empty")
+                asset_bodies.append(body)
         link = subprocess.run([*data, "panel-link"], check=True, stdout=subprocess.PIPE,
                               timeout=40, **options).stdout.strip()
+        if default_launch:
+            deadline = time.monotonic() + 8
+            while not browser_log.is_file() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            require(browser_log.is_file(), "The default launch did not open the browser")
+            require(browser_log.read_text(encoding="utf-8") == link,
+                    "The default launch sent the browser the wrong panel URL")
+        require(link.startswith(url + "#token="), "The panel link is not bound to the local server")
         panel_token = link.removeprefix(url + "#token=")
         require(re.fullmatch(r"[A-Za-z0-9_-]{24,128}", panel_token) is not None,
                 "The local panel has no access token")
@@ -120,11 +157,15 @@ def check(command: list[str], workspace: Path) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        raise SystemExit("Usage: python scripts/smoke_install.py COMMAND [ARG ...]")
-    executable = shutil.which(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Check an installed Codex Pool Profiles entry point.")
+    parser.add_argument("--default-launch", action="store_true", help="check the default launch with a fake browser")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if not args.command:
+        parser.error("specify an application executable")
+    executable = shutil.which(args.command[0])
     if not executable:
         raise SystemExit("The application executable was not found.")
     with tempfile.TemporaryDirectory(prefix="codex pool smoke Ж ") as temporary:
-        check([str(Path(executable).absolute()), *sys.argv[2:]], Path(temporary))
+        check([str(Path(executable).absolute()), *args.command[1:]], Path(temporary), args.default_launch)
     print("Guide, profile persistence, local panel assets, and server shutdown passed.")

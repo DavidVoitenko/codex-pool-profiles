@@ -11,7 +11,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from socketserver import TCPServer
-from threading import Lock, Thread
+from threading import Event, Lock, Thread
 
 from .. import provider
 from ..codex_cli import CodexCLI
@@ -137,6 +137,7 @@ def make_server(
     panel_bytes = panel_token.encode("ascii")
     csrf_token = secrets.token_urlsafe(32)
     csrf_bytes = csrf_token.encode("ascii")
+    stopping = Event()
     key_lock = Lock()
     session_keys: dict[str, str] = {}
 
@@ -195,6 +196,10 @@ def make_server(
             if self.headers.get_all("Host") != [expected]:
                 raise RequestError(HTTPStatus.FORBIDDEN, "forbidden")
             return f"http://{expected}"
+
+        def _check_running(self):
+            if stopping.is_set():
+                raise RequestError(HTTPStatus.SERVICE_UNAVAILABLE, "server_stopping")
 
         def _check_panel_access(self, origin: str):
             origins = self.headers.get_all("Origin")
@@ -278,9 +283,12 @@ def make_server(
             if self.path not in PANEL_ACTIONS:
                 raise RequestError(HTTPStatus.NOT_FOUND, "not_found")
             data = self._read_json()
+            self._check_running()
             if self.path == "/api/shutdown":
                 _expect_fields(data, set())
                 with key_lock:
+                    self._check_running()
+                    stopping.set()
                     session_keys.clear()
                 try:
                     self._json(HTTPStatus.OK, {"ok": True})
@@ -306,6 +314,7 @@ def make_server(
                 if key and (len(key) > 512 or not _OPENAI_KEY.fullmatch(key)):
                     raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_key")
                 with key_lock:
+                    self._check_running()
                     if key:
                         session_keys[profile.identifier] = key
                     else:
@@ -315,6 +324,7 @@ def make_server(
             _expect_fields(data, {"id"})
             profile = self._get_profile(data["id"])
             home = profiles.codex_home(profile.identifier)
+            self._check_running()
             try:
                 result = (
                     codex.start_login(home)
@@ -357,6 +367,7 @@ def make_server(
             ) not in (None, ["0"]):
                 raise RequestError(HTTPStatus.BAD_REQUEST, "unexpected_body")
 
+            self._check_running()
             reply = provider.request_api(api_key, self.command, self.path, payload)
             try:
                 decoded = json.loads(reply.body)
@@ -377,6 +388,7 @@ def make_server(
             gateway = self.path == "/v1" or self.path.startswith("/v1/")
             try:
                 origin = self._check_host()
+                self._check_running()
                 if gateway:
                     self._gateway()
                 else:

@@ -162,15 +162,24 @@ def request_api(api_key: str, method: str, path: str, payload: bytes | None = No
 
         connection.request(method, path, body=payload, headers=headers)
         with connection.getresponse() as response:
-            if 300 <= response.status < 400:
+            status = response.status
+            if not 200 <= status <= 599:
+                raise ProviderError(502, "invalid_upstream_response", "OpenAI API returned an invalid status.")
+            if 300 <= status < 400:
                 raise ProviderError(502, "upstream_redirect", "OpenAI API returned a redirect.")
-            successful = 200 <= response.status < 300
+            successful = status < 300
             try:
                 response_body = response.read(MAX_RESPONSE_BYTES + 1)
             except http.client.IncompleteRead:
                 response_body = b""
+            except OSError:
+                if status != 429:
+                    raise
+                response_body = b""
             if monotonic() >= deadline:
-                raise TimeoutError
+                if status != 429:
+                    raise TimeoutError
+                response_body = b""
             oversized = len(response_body) > MAX_RESPONSE_BYTES
             if oversized and successful:
                 raise ProviderError(502, "response_too_large", "OpenAI API response exceeds the local size limit.")
@@ -182,8 +191,8 @@ def request_api(api_key: str, method: str, path: str, payload: bytes | None = No
                 if successful:
                     raise ProviderError(502, "invalid_upstream_response", "OpenAI API returned an invalid response.")
                 body = _INVALID_RESPONSE_BODY
-            retry_after = _retry_after(response.getheader("Retry-After")) if response.status == 429 else None
-            return Reply(response.status, body, retry_after)
+            retry_after = _retry_after(response.getheader("Retry-After")) if status == 429 else None
+            return Reply(status, body, retry_after)
     except (OSError, http.client.HTTPException) as error:
         if isinstance(error, TimeoutError) or monotonic() >= deadline:
             raise ProviderError(504, "upstream_timeout", "OpenAI API request timed out.") from None

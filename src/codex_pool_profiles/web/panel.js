@@ -32,7 +32,7 @@ const clearKeyButton = document.querySelector('#clear-key');
 
 let profiles = [];
 let csrfToken = '';
-const panelToken = loadPanelToken();
+let panelToken = loadPanelToken();
 let language = 'en';
 let busy = false;
 let statusKey = '';
@@ -65,6 +65,19 @@ function loadPanelToken() {
     return sessionStorage.getItem('codex-pool-panel-token') || '';
   } catch {
     return '';
+  }
+}
+
+function resetPanelSession() {
+  panelToken = '';
+  csrfToken = '';
+  profiles = [];
+  sessionKeyProfile.replaceChildren();
+  sessionKeyInput.value = '';
+  try {
+    sessionStorage.removeItem('codex-pool-panel-token');
+  } catch {
+    // The credentials have been cleared from this page.
   }
 }
 
@@ -139,6 +152,10 @@ async function request(path, data) {
     options.body = JSON.stringify(data);
   }
   const response = await fetch(path, options);
+  if (response.status === 403) {
+    resetPanelSession();
+    throw new Error('open_panel');
+  }
   const payload = await response.json();
   if (!response.ok) {
     throw new Error(Object.hasOwn(labels.en, payload.error) ? payload.error : 'error');
@@ -218,12 +235,7 @@ clearKeyButton.addEventListener('click', () => changeSessionKey(''));
 
 shutdownButton.addEventListener('click', () => run(async () => {
   await request('/api/shutdown', {});
-  csrfToken = '';
-  try {
-    sessionStorage.removeItem('codex-pool-panel-token');
-  } catch {
-    // The local server has already stopped.
-  }
+  resetPanelSession();
   setStatus('stopped');
 }));
 
@@ -258,5 +270,5 @@ if (panelToken) {
     setStatus('');
   });
 } else {
-  setStatus(Object.hasOwn(labels.en, 'open_panel') ? 'open_panel' : 'forbidden');
+  setStatus('open_panel');
 }
