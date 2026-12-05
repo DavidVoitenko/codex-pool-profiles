@@ -1,13 +1,18 @@
-Codex Pool Profiles
+Codex Pool-profielen
+====================
 
-Open de draagbare app voor je besturingssysteem of voer dit uit:
+Beheer lokale Codex CLI-profielen en selecteer expliciet een OpenAI API-project. Elk profiel heeft een eigen Codex-home. Installeer de officiële Codex CLI afzonderlijk om je aan te melden.
+
+Installeren en openen
+---------------------
+Download en pak het releasearchief uit voor je besturingssysteem en processor. Open op macOS `Start.command`, op Windows `codex-pool.exe` of op Linux `codex-pool`. Gebruik voor een broninstallatie Python 3.11 of hoger en voer `python -m pip install .` uit in een virtuele omgeving.
+
   codex-pool serve --open
 
-Maak een profiel en gebruik Aanmelden om de officiële aanmeldprocedure van Codex in de browser te openen. De geïnstalleerde Codex CLI beheert de eigen inloggegevens. Elk profiel heeft een eigen lokale CODEX_HOME.
+Maak een profiel aan en gebruik Sign in om de officiële browseraanmelding te openen. Gebruik `codex-pool status PROFILE_ID` om een profiel te controleren. Als de browser niet opent, voer je `codex-pool panel-link` uit in een vertrouwde terminal. Gebruik vóór elk subcommando dezelfde `--data-dir` als je een aangepaste profielmap hebt ingesteld. Bewaar de privékoppeling naar het paneel op dit apparaat. Bestaande profielmappen blijven lokaal.
 
-Kies voor API-gebruik een profiel en stel een sessie-API-sleutel uit je OpenAI Platform-project in. Je kunt het profiel ook instellen met de naam van een omgevingsvariabele die de sleutel bevat. Voer dit uit:
+Een API-client verbinden
+------------------------
   codex-pool connection
 
-Gebruik in je API-client het getoonde lokale endpoint en bearer-token, met X-Codex-Pool-Profile ingesteld op de ID van het geselecteerde profiel. De gateway ondersteunt GET /v1/models en niet-streamende POST /v1/responses. De kosten voor API-gebruik worden in rekening gebracht bij het gekozen OpenAI Platform-project.
-
-Zie README.txt voor installatie, API-voorbeelden en opmerkingen over platforms.
+Stel een sessiesleutel in het paneel in, of geef de naam op van de omgevingsvariabele met de API-sleutel voor het gekozen OpenAI Platform-project. Gebruik het afgedrukte lokale endpoint en de bearer-token, met `X-Codex-Pool-Profile` ingesteld op de ID van dat profiel. De gateway ondersteunt `GET /v1/models` en niet-streamende `POST /v1/responses`. API-gebruik wordt in rekening gebracht bij het gekozen project. Haal na het opnieuw openen van het paneel de huidige verbinding opnieuw op. Houd de lokale token buiten gedeelde logboeken.

@@ -1,13 +1,18 @@
-Codex Pool Profilleri
+Codex Pool Profiles
+===================
 
-İşletim sisteminize uygun taşınabilir uygulamayı açın veya şu komutu çalıştırın:
+Yerel Codex CLI profillerini yönetin ve bir OpenAI API projesini açıkça seçin. Her profilin kendine ait bir Codex ana dizini vardır. Sign in özelliğini kullanmak için resmi Codex CLI'ı ayrıca yükleyin.
+
+Kurulum ve açılış
+-----------------
+İşletim sisteminize ve işlemcinize uygun sürüm arşivini indirip çıkarın. macOS'te `Start.command`, Windows'ta `codex-pool.exe`, Linux'ta `codex-pool` dosyasını açın. Kaynaktan kurulum için Python 3.11 veya üzeri gerekir; sanal ortamda `python -m pip install .` komutunu çalıştırın.
+
   codex-pool serve --open
 
-Bir profil oluşturun ve resmi Codex tarayıcı oturum açma akışını başlatmak için Oturum aç'ı seçin. Yüklü Codex CLI kendi kimlik bilgilerini kendisi yönetir. Her profilin kendine ait yerel CODEX_HOME değişkeni vardır.
+Bir profil oluşturun ve resmi tarayıcı akışını açmak için Sign in özelliğini kullanın. Profili denetlemek için `codex-pool status PROFILE_ID` komutunu çalıştırın. Tarayıcı açılmazsa güvendiğiniz bir terminalden `codex-pool panel-link` komutunu çalıştırın. Özel bir profil dizini yapılandırdıysanız her alt komuttan önce aynı `--data-dir` değerini kullanın. Özel panel bağlantısını bu cihazda saklayın. Mevcut profil dizinleri yerel kalır.
 
-API kullanımı için bir profil seçin ve OpenAI Platform projenizden bir API anahtarını oturum için ayarlayın. Profili, anahtarı içeren bir ortam değişkeninin adını belirterek de yapılandırabilirsiniz. Şunu çalıştırın:
+Bir API istemcisi bağlayın
+-------------------------
   codex-pool connection
 
-Yazdırılan yerel uç noktayı ve Bearer token'ı API istemcinizde kullanın; seçilen profilin ID'sini X-Codex-Pool-Profile üstbilgisinde belirtin. Ağ geçidi GET /v1/models ve akışsız POST /v1/responses isteklerini destekler. API kullanımı seçilen OpenAI Platform projesine faturalandırılır.
-
-Kurulum, API örnekleri ve platform notları için README.txt dosyasına bakın.
+Panelde bir oturum anahtarı ayarlayın veya seçtiğiniz OpenAI Platform projesinin API anahtarını içeren ortam değişkeninin adını belirtin. Yazdırılan yerel uç noktayı ve bearer token'ı kullanın; `X-Codex-Pool-Profile` değerini ilgili profil kimliği olarak ayarlayın. Ağ geçidi `GET /v1/models` ve akışsız `POST /v1/responses` isteklerini destekler. API kullanımı seçilen projeye faturalandırılır. Paneli yeniden açtıktan sonra geçerli bağlantı bilgilerini tekrar alın. Yerel token'ı paylaşılan günlüklerden uzak tutun.

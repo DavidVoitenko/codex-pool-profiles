@@ -1,6 +1,12 @@
 CODEX POOL PROFILES
 ===================
 
+Download the portable archive for your OS and CPU from the latest release.
+  https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
+
+Read the full guides in 15 languages.
+  https://github.com/DavidVoitenko/codex-pool-profiles/tree/main/src/codex_pool_profiles/guides
+
 A local desktop manager for your Codex CLI and OpenAI API project profiles.
 It is an independent project. OpenAI operates the official Codex client and API.
 
@@ -14,6 +20,19 @@ profile directory to get a private browser URL. Keep that link on this device.
 In a portable archive, run commands from its directory as ./codex-pool on macOS
 or Linux, and .\codex-pool.exe in Windows PowerShell. Use another terminal while
 the panel is running. The panel and profile database work without a provider account.
+
+On a Mac with Apple Silicon, choose macos-arm64. On an Intel Mac, choose
+macos-x64. On Linux, x86_64 maps to x64 and aarch64 maps to arm64. On Windows,
+use the System type shown in Settings to choose Windows x64 or Windows ARM64.
+
+Check the downloaded archive against its .sha256 file on the release page.
+Replace FILE with the chosen archive name.
+
+  shasum -a 256 FILE
+  sha256sum FILE
+  Get-FileHash FILE -Algorithm SHA256
+
+The commands above are for macOS, Linux and Windows PowerShell respectively.
 
 For the source build, use Python 3.11 or later in a virtual environment:
 
@@ -49,6 +68,21 @@ The --device-auth option uses the official device flow from an interactive
 terminal, subject to your account or organization settings. Stop and reopen an
 existing panel to apply a different port, executable path or environment. After
 reopening, run connection again to retrieve the current local API token.
+
+Use a custom profile directory
+-------------------------------
+Replace PRIVATE_DIR with a folder outside the source checkout. Global
+options such as --data-dir, --port and --codex-path come before the
+subcommand. Use --open after serve.
+
+  codex-pool --data-dir "PRIVATE_DIR" --port 0 serve --open
+  codex-pool --data-dir "PRIVATE_DIR" panel-link
+  codex-pool --data-dir "PRIVATE_DIR" connection
+
+The public app keeps its own profile store. Use official sign-in for each
+selected profile. Keep database and credential files outside shared folders,
+source checkouts and archives. The source and portable archives include
+examples/response.json. A wheel installation uses your own request files.
 
 Connect an API client
 ---------------------

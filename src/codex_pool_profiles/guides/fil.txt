@@ -1,13 +1,18 @@
-Mga Profile ng Codex Pool
+Codex Pool Profiles
+===================
 
-Buksan ang portable app para sa operating system mo, o patakbuhin ang:
+Pamahalaan ang mga lokal na Codex CLI profile at tahasang pumili ng OpenAI API project. May sariling Codex home ang bawat profile. I-install nang hiwalay ang opisyal na Codex CLI para magamit ang Sign in.
+
+Mag-install at magbukas
+-----------------------
+I-download at i-extract ang release archive para sa operating system at CPU mo. Buksan ang `Start.command` sa macOS, `codex-pool.exe` sa Windows, o `codex-pool` sa Linux. Para sa source installation, gumamit ng Python 3.11 o mas bago at patakbuhin ang `python -m pip install .` sa isang virtual environment.
+
   codex-pool serve --open
 
-Gumawa ng profile at piliin ang Sign in para buksan ang opisyal na proseso ng pag-sign in ng Codex sa browser. Ang naka-install na Codex CLI ang namamahala sa sarili nitong mga credential. May sarili at lokal na CODEX_HOME ang bawat profile.
+Gumawa ng profile at gamitin ang Sign in para buksan ang opisyal na daloy sa browser. Gamitin ang `codex-pool status PROFILE_ID` para tingnan ang profile. Kung hindi bumukas ang browser, patakbuhin ang `codex-pool panel-link` mula sa pinagkakatiwalaang terminal. Gamitin ang parehong `--data-dir` bago ang bawat subcommand kung nagtakda ka ng custom na profile directory. Panatilihin sa device na ito ang pribadong link ng panel. Mananatiling lokal ang mga dati nang profile directory.
 
-Para gumamit ng API, pumili ng profile at magtakda para sa session ng API key mula sa proyekto mo sa OpenAI Platform. Maaari mo ring i-configure ang profile sa pamamagitan ng pagtukoy sa pangalan ng environment variable na naglalaman ng key. Patakbuhin ang:
+Ikonekta ang API client
+----------------------
   codex-pool connection
 
-Gamitin sa API client mo ang inilabas na lokal na endpoint at Bearer token, at ilagay ang ID ng napiling profile sa X-Codex-Pool-Profile header. Sinusuportahan ng gateway ang GET /v1/models at non-streaming na POST /v1/responses. Sisingilin ang paggamit ng API sa napiling proyekto sa OpenAI Platform.
-
-Tingnan ang README.txt para sa pag-install, mga halimbawa ng API, at mga tala para sa bawat platform.
+Magtakda ng session key sa panel o pangalanan ang environment variable na may API key para sa napili mong OpenAI Platform project. Gamitin ang naka-print na lokal na endpoint at bearer token, at itakda ang `X-Codex-Pool-Profile` sa ID ng profile na iyon. Sinusuportahan ng gateway ang `GET /v1/models` at ang non-streaming na `POST /v1/responses`. Sisingilin sa napiling project ang paggamit ng API. Pagkabukas muli ng panel, kunin ulit ang kasalukuyang connection. Huwag isama sa mga shared log ang lokal na token.

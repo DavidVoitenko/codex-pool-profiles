@@ -1,13 +1,18 @@
-Profil Codex Pool
+Codex Pool Profiles
+===================
 
-Buka aplikasi portabel untuk sistem operasi Anda, atau jalankan:
+Kelola profil Codex CLI lokal dan pilih proyek OpenAI API secara eksplisit. Setiap profil memiliki Codex home sendiri. Instal Codex CLI resmi secara terpisah untuk menggunakan Sign in.
+
+Instal dan buka
+---------------
+Unduh dan ekstrak arsip rilis untuk sistem operasi dan CPU Anda. Buka `Start.command` di macOS, `codex-pool.exe` di Windows, atau `codex-pool` di Linux. Untuk instalasi dari sumber, gunakan Python 3.11 atau yang lebih baru dan jalankan `python -m pip install .` di lingkungan virtual.
+
   codex-pool serve --open
 
-Buat profil dan pilih Masuk untuk membuka alur masuk Codex resmi di browser. Codex CLI yang terpasang mengelola kredensialnya sendiri. Setiap profil memiliki CODEX_HOME lokalnya sendiri.
+Buat profil dan gunakan Sign in untuk membuka alur resmi di browser. Gunakan `codex-pool status PROFILE_ID` untuk memeriksa profil. Jika browser tidak terbuka, jalankan `codex-pool panel-link` dari terminal tepercaya. Gunakan `--data-dir` yang sama sebelum setiap subperintah jika Anda mengatur direktori profil khusus. Simpan tautan panel privat di perangkat ini. Direktori profil yang sudah ada tetap tersimpan secara lokal.
 
-Untuk penggunaan API, pilih profil dan tetapkan kunci API sesi dari proyek OpenAI Platform Anda. Anda juga dapat mengonfigurasi profil dengan menyebutkan nama variabel lingkungan yang berisi kunci tersebut. Jalankan:
+Hubungkan klien API
+-------------------
   codex-pool connection
 
-Gunakan endpoint lokal dan token Bearer yang ditampilkan di klien API Anda, lalu cantumkan ID profil terpilih pada header X-Codex-Pool-Profile. Gateway mendukung GET /v1/models dan POST /v1/responses non-streaming. Penggunaan API dibebankan ke proyek OpenAI Platform yang dipilih.
-
-Lihat README.txt untuk petunjuk instalasi, contoh API, dan catatan platform.
+Atur kunci sesi di panel atau tentukan nama variabel lingkungan yang menyimpan kunci API untuk proyek OpenAI Platform yang Anda pilih. Gunakan endpoint lokal dan bearer token yang dicetak, lalu atur `X-Codex-Pool-Profile` ke ID profil tersebut. Gateway mendukung `GET /v1/models` dan `POST /v1/responses` tanpa streaming. Penggunaan API ditagihkan ke proyek yang dipilih. Setelah membuka panel kembali, ambil lagi koneksi terbaru. Jangan masukkan token lokal ke log bersama.

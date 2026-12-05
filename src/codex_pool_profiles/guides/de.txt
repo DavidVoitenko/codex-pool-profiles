@@ -1,13 +1,18 @@
-Codex Pool Profiles
+Codex-Pool-Profile
+==================
 
-Öffne die portable App für dein Betriebssystem oder führe Folgendes aus:
+Verwalten Sie lokale Codex-CLI-Profile und wählen Sie ausdrücklich ein OpenAI-API-Projekt aus. Jedes Profil hat ein eigenes Codex-Home-Verzeichnis. Installieren Sie die offizielle Codex-CLI separat, um Sign in zu verwenden.
+
+Installieren und öffnen
+-----------------------
+Laden Sie das Release-Archiv für Betriebssystem und CPU herunter und entpacken Sie es. Öffnen Sie `Start.command` unter macOS, `codex-pool.exe` unter Windows oder `codex-pool` unter Linux. Für eine Quellinstallation benötigen Sie Python 3.11 oder neuer und führen `python -m pip install .` in einer virtuellen Umgebung aus.
+
   codex-pool serve --open
 
-Erstelle ein Profil und wähle Anmelden, um den offiziellen Codex-Anmeldeablauf im Browser zu öffnen. Die installierte Codex-CLI verwaltet ihre eigenen Anmeldedaten. Jedes Profil hat ein eigenes lokales CODEX_HOME.
+Erstellen Sie ein Profil und verwenden Sie Sign in, um den offiziellen Browser-Ablauf zu öffnen. `codex-pool status PROFILE_ID` prüft ein Profil. Wenn der Browser nicht aufgeht, führen Sie `codex-pool panel-link` in einem vertrauenswürdigen Terminal aus. Nutzen Sie bei einem benutzerdefinierten Profilverzeichnis vor jedem Unterbefehl dasselbe `--data-dir`. Bewahren Sie den privaten Panel-Link auf diesem Gerät auf. Profilverzeichnisse bleiben lokal.
 
-Wähle für die API-Nutzung ein Profil aus und hinterlege einen Sitzungs-API-Schlüssel aus deinem OpenAI-Platform-Projekt. Du kannst das Profil auch mit dem Namen einer Umgebungsvariable konfigurieren, die den Schlüssel enthält. Führe Folgendes aus:
+API-Client verbinden
+--------------------
   codex-pool connection
 
-Verwende in deinem API-Client den angezeigten lokalen Endpunkt und Bearer-Token und setze X-Codex-Pool-Profile auf die ID des ausgewählten Profils. Das Gateway unterstützt GET /v1/models und nicht gestreamtes POST /v1/responses. Die API-Nutzung wird dem ausgewählten Projekt bei OpenAI Platform in Rechnung gestellt.
-
-Installationsanleitung, API-Beispiele und Plattformhinweise findest du in README.txt.
+Legen Sie im Panel einen Sitzungsschlüssel fest oder nennen Sie die Umgebungsvariable mit dem API-Schlüssel für Ihr OpenAI-Platform-Projekt. Verwenden Sie den ausgegebenen lokalen Endpunkt und Bearer-Token mit `X-Codex-Pool-Profile`, gesetzt auf die Profil-ID. Das Gateway unterstützt `GET /v1/models` und nicht gestreamte `POST /v1/responses`. Die API-Nutzung wird dem ausgewählten Projekt berechnet. Rufen Sie nach erneutem Öffnen des Panels die aktuelle Verbindung wieder ab. Halten Sie das lokale Token aus gemeinsam genutzten Protokollen heraus.

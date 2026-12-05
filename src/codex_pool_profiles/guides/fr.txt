@@ -1,13 +1,18 @@
-Codex Pool Profiles
+Profils Codex Pool
+==================
 
-Ouvrez l’application portable correspondant à votre système d’exploitation, ou exécutez :
+Gérez les profils locaux de Codex CLI et choisissez explicitement un projet d’API OpenAI. Chaque profil a son propre répertoire Codex Home. Installez séparément la version officielle de Codex CLI pour utiliser Sign in.
+
+Installer et ouvrir
+-------------------
+Téléchargez et décompressez l’archive correspondant à votre système et processeur. Ouvrez `Start.command` sur macOS, `codex-pool.exe` sur Windows ou `codex-pool` sur Linux. Pour une installation depuis les sources, Python 3.11 ou ultérieur est requis ; exécutez `python -m pip install .` dans un environnement virtuel.
+
   codex-pool serve --open
 
-Créez un profil et utilisez Se connecter pour ouvrir le parcours officiel de connexion Codex dans le navigateur. La CLI Codex installée gère ses propres identifiants. Chaque profil possède son propre CODEX_HOME local.
+Créez un profil et utilisez Sign in pour ouvrir le parcours officiel dans le navigateur. `codex-pool status PROFILE_ID` vérifie un profil. Si le navigateur ne s’ouvre pas, exécutez `codex-pool panel-link` dans un terminal de confiance. Avec un répertoire personnalisé, utilisez le même `--data-dir` avant chaque sous-commande. Gardez le lien privé du panneau sur cet appareil. Les répertoires de profils restent locaux.
 
-Pour utiliser l’API, choisissez un profil et définissez une clé API de session issue de votre projet OpenAI Platform. Vous pouvez aussi configurer le profil avec le nom d’une variable d’environnement qui contient la clé. Exécutez :
+Connecter un client API
+-----------------------
   codex-pool connection
 
-Dans votre client API, utilisez l’endpoint local et le jeton bearer affichés, et définissez X-Codex-Pool-Profile sur l’ID du profil sélectionné. La passerelle prend en charge GET /v1/models et POST /v1/responses sans streaming. L’utilisation de l’API est facturée au projet OpenAI Platform choisi.
-
-Consultez README.txt pour l’installation, les exemples d’API et les notes sur les plateformes.
+Définissez une clé de session dans le panneau ou indiquez la variable d’environnement contenant la clé API du projet OpenAI Platform choisi. Utilisez le point de terminaison local et le jeton Bearer affichés, avec `X-Codex-Pool-Profile` réglé sur l’ID du profil. La passerelle prend en charge `GET /v1/models` et les requêtes non diffusées `POST /v1/responses`. L’utilisation de l’API est facturée au projet choisi. Après avoir rouvert le panneau, récupérez la connexion actuelle. Gardez le jeton local hors des journaux partagés.

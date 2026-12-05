@@ -1,13 +1,18 @@
-Codex Pool Profiles
+Profili Codex Pool
+==================
 
-Apri l’app portatile per il tuo sistema operativo oppure esegui:
+Gestisci i profili locali di Codex CLI e seleziona esplicitamente un progetto OpenAI API. Ogni profilo ha una propria home di Codex. Per accedere, installa separatamente la CLI ufficiale di Codex.
+
+Installazione e avvio
+---------------------
+Scarica ed estrai l'archivio della release per il tuo sistema operativo e processore. Su macOS apri `Start.command`, su Windows `codex-pool.exe` oppure su Linux `codex-pool`. Per installare dai sorgenti, usa Python 3.11 o versioni successive ed esegui `python -m pip install .` in un ambiente virtuale.
+
   codex-pool serve --open
 
-Crea un profilo e usa Accedi per aprire nel browser il flusso ufficiale di accesso a Codex. La CLI di Codex installata gestisce le proprie credenziali. Ogni profilo ha un CODEX_HOME locale dedicato.
+Crea un profilo e usa Sign in per aprire il flusso ufficiale nel browser. Esegui `codex-pool status PROFILE_ID` per controllare un profilo. Se il browser non si apre, esegui `codex-pool panel-link` da un terminale attendibile. Se hai configurato una directory dei profili personalizzata, usa lo stesso `--data-dir` prima di ogni sottocomando. Mantieni il link privato del pannello su questo dispositivo. Le directory dei profili esistenti restano locali.
 
-Per usare l’API, scegli un profilo e imposta una chiave API di sessione del tuo progetto OpenAI Platform. Puoi anche configurare il profilo con il nome di una variabile d’ambiente che contiene la chiave. Esegui:
+Collega un client API
+--------------------
   codex-pool connection
 
-Nel client API usa l’endpoint locale e il token bearer visualizzati e imposta X-Codex-Pool-Profile sull’ID del profilo selezionato. Il gateway supporta GET /v1/models e POST /v1/responses senza streaming. L’utilizzo dell’API viene addebitato al progetto OpenAI Platform scelto.
-
-Consulta README.txt per l’installazione, gli esempi API e le note sulle piattaforme.
+Imposta una chiave di sessione nel pannello oppure indica la variabile d'ambiente che contiene la chiave API del progetto OpenAI Platform scelto. Usa l'endpoint locale stampato e il token bearer con `X-Codex-Pool-Profile` impostato sull'ID di quel profilo. Il gateway supporta `GET /v1/models` e `POST /v1/responses` senza streaming. L'uso dell'API viene addebitato al progetto scelto. Dopo aver riaperto il pannello, recupera nuovamente la connessione attuale. Non inserire il token locale nei log condivisi.
