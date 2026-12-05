@@ -82,6 +82,13 @@ jobs:
             python .github/sanitize_sdist.py "$archive" "$archive"
             python .github/sanitize_sdist.py --check "$archive"
           done
+      - name: Smoke test the normalized source archive
+        run: |
+          python -m venv "$RUNNER_TEMP/sdist-install"
+          "$RUNNER_TEMP/sdist-install/bin/python" -m pip install dist/source/*.tar.gz
+          "$RUNNER_TEMP/sdist-install/bin/python" -m pip check
+          "$RUNNER_TEMP/sdist-install/bin/codex-pool" guide en > "$RUNNER_TEMP/installed-guide.txt"
+          test -s "$RUNNER_TEMP/installed-guide.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-source
