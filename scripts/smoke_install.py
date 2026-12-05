@@ -126,5 +126,5 @@ if __name__ == "__main__":
     if not executable:
         raise SystemExit("The application executable was not found.")
     with tempfile.TemporaryDirectory(prefix="codex pool smoke Ж ") as temporary:
-        check([str(Path(executable).resolve()), *sys.argv[2:]], Path(temporary))
+        check([str(Path(executable).absolute()), *sys.argv[2:]], Path(temporary))
     print("Guide, profile persistence, local panel assets, and server shutdown passed.")

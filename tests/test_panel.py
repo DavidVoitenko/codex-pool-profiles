@@ -30,7 +30,9 @@ class PanelTests(unittest.TestCase):
         self.codex = Mock(spec=CodexCLI)
         self.codex.start_login.return_value = "started"
         self.codex.status.return_value = "signed_in"
-        self.server = make_server(self.profiles, self.codex, LOCAL_TOKEN, panel_token=PANEL_TOKEN)
+        self.server = make_server(
+            self.profiles, self.codex, LOCAL_TOKEN, panel_token=PANEL_TOKEN
+        )
         self.port = self.server.server_port
         self.origin = f"http://127.0.0.1:{self.port}"
         self.worker = threading.Thread(target=self.server.serve_forever)
@@ -44,7 +46,9 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(self.worker.is_alive())
 
     def request(self, method, path, *, headers=None, raw=None):
-        with closing(http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)) as connection:
+        with closing(
+            http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        ) as connection:
             connection.request(method, path, body=raw, headers=headers or {})
             response = connection.getresponse()
             return response.status, dict(response.getheaders()), response.read()
@@ -57,11 +61,15 @@ class PanelTests(unittest.TestCase):
         }
         if proof is not None:
             headers["X-CSRF-Token"] = proof
-        status, _, body = self.request("POST", path, headers=headers, raw=json.dumps(data))
+        status, _, body = self.request(
+            "POST", path, headers=headers, raw=json.dumps(data)
+        )
         return status, json.loads(body)
 
     def bootstrap(self):
-        status, _, body = self.request("GET", "/api/profiles", headers={"X-Panel-Token": PANEL_TOKEN})
+        status, _, body = self.request(
+            "GET", "/api/profiles", headers={"X-Panel-Token": PANEL_TOKEN}
+        )
         self.assertEqual(status, 200)
         return json.loads(body)
 
@@ -70,6 +78,16 @@ class PanelTests(unittest.TestCase):
         if profile is not None:
             headers["X-Codex-Pool-Profile"] = profile
         return headers
+
+    def test_panel_binding_does_not_need_reverse_dns(self):
+        with (
+            patch(
+                "socket.getfqdn", side_effect=AssertionError("unexpected reverse DNS")
+            ),
+            make_server(self.profiles, self.codex, LOCAL_TOKEN) as fresh,
+        ):
+            self.assertEqual(fresh.server_name, "127.0.0.1")
+            self.assertGreater(fresh.server_port, 0)
 
     def test_assets_and_health_use_exact_loopback_host(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
@@ -87,18 +105,28 @@ class PanelTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
             self.assertEqual(headers["Cache-Control"], "no-store")
         status, _, body = self.request("GET", "/health")
-        self.assertEqual((status, json.loads(body)), (200, {"ok": True, "service": "codex-pool-profiles"}))
+        self.assertEqual(
+            (status, json.loads(body)),
+            (200, {"ok": True, "service": "codex-pool-profiles"}),
+        )
         challenge = "x" * 43
         status, _, body = self.request("GET", f"/health?challenge={challenge}")
-        proof = hmac.new(LOCAL_TOKEN.encode(), challenge.encode(), hashlib.sha256).hexdigest()
+        proof = hmac.new(
+            LOCAL_TOKEN.encode(), challenge.encode(), hashlib.sha256
+        ).hexdigest()
         self.assertEqual((status, json.loads(body)["proof"]), (200, proof))
         self.assertEqual(self.request("GET", "/health?challenge=short")[0], 400)
         for path in ("/", "/health", "/api/profiles", "/v1/models"):
             with self.subTest(path=path):
-                self.assertEqual(self.request("GET", path, headers={"Host": "rebind.example"})[0], 403)
+                self.assertEqual(
+                    self.request("GET", path, headers={"Host": "rebind.example"})[0],
+                    403,
+                )
 
     def test_duplicate_host_is_rejected(self):
-        with closing(http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)) as connection:
+        with closing(
+            http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        ) as connection:
             host = f"127.0.0.1:{self.port}"
             connection.putrequest("GET", "/api/profiles", skip_host=True)
             connection.putheader("Host", host)
@@ -111,32 +139,55 @@ class PanelTests(unittest.TestCase):
         profile = {"id": "one", "label": "Personal"}
         self.assertEqual(self.request("GET", "/api/profiles")[0], 403)
         self.assertEqual(
-            self.request("GET", "/api/profiles", headers={"X-Panel-Token": LOCAL_TOKEN})[0], 403,
+            self.request(
+                "GET", "/api/profiles", headers={"X-Panel-Token": LOCAL_TOKEN}
+            )[0],
+            403,
         )
         self.assertEqual(
             self.request(
-                "GET", "/api/profiles",
-                headers={"Origin": "https://foreign.example", "X-Panel-Token": PANEL_TOKEN},
+                "GET",
+                "/api/profiles",
+                headers={
+                    "Origin": "https://foreign.example",
+                    "X-Panel-Token": PANEL_TOKEN,
+                },
             )[0],
             403,
         )
         proof = self.bootstrap()["csrf_token"]
         self.assertNotEqual(proof, LOCAL_TOKEN)
         self.assertEqual(self.panel_json("/api/profiles", profile)[0], 403)
-        self.assertEqual(self.panel_json("/api/profiles", profile, proof=LOCAL_TOKEN)[0], 403)
-        self.assertEqual(self.request(
-            "POST", "/api/profiles",
-            headers={"Origin": self.origin, "X-CSRF-Token": proof, "Content-Type": "application/json"},
-            raw=json.dumps(profile),
-        )[0], 403)
         self.assertEqual(
-            self.panel_json("/api/profiles", profile, origin="null", proof=proof)[0], 403,
+            self.panel_json("/api/profiles", profile, proof=LOCAL_TOKEN)[0], 403
+        )
+        self.assertEqual(
+            self.request(
+                "POST",
+                "/api/profiles",
+                headers={
+                    "Origin": self.origin,
+                    "X-CSRF-Token": proof,
+                    "Content-Type": "application/json",
+                },
+                raw=json.dumps(profile),
+            )[0],
+            403,
+        )
+        self.assertEqual(
+            self.panel_json("/api/profiles", profile, origin="null", proof=proof)[0],
+            403,
         )
         self.assertEqual(self.profiles.list(), [])
 
         status, result = self.panel_json("/api/profiles", profile, proof=proof)
         self.assertEqual(status, 201)
-        expected = {"id": "one", "label": "Personal", "api_key_env": "", "hasSessionKey": False}
+        expected = {
+            "id": "one",
+            "label": "Personal",
+            "api_key_env": "",
+            "hasSessionKey": False,
+        }
         self.assertEqual(result["profile"], expected)
         self.assertEqual(self.bootstrap()["profiles"], [expected])
 
@@ -144,7 +195,9 @@ class PanelTests(unittest.TestCase):
         self.profiles.put("one", "Personal")
         self.profiles.put("two", "Work")
         proof = self.bootstrap()["csrf_token"]
-        self.assertEqual(self.panel_json("/api/login", {"id": "missing"}, proof=proof)[0], 404)
+        self.assertEqual(
+            self.panel_json("/api/login", {"id": "missing"}, proof=proof)[0], 404
+        )
         self.codex.start_login.assert_not_called()
         self.assertEqual(
             self.panel_json("/api/login", {"id": "one"}, proof=proof),
@@ -164,13 +217,22 @@ class PanelTests(unittest.TestCase):
 
     def test_browser_body_limit_and_security_headers(self):
         proof = self.bootstrap()["csrf_token"]
-        common = {"Origin": self.origin, "X-CSRF-Token": proof, "X-Panel-Token": PANEL_TOKEN}
+        common = {
+            "Origin": self.origin,
+            "X-CSRF-Token": proof,
+            "X-Panel-Token": PANEL_TOKEN,
+        }
         status, _, _ = self.request(
-            "POST", "/api/profiles", headers={**common, "Content-Type": "text/plain"}, raw=b"{}",
+            "POST",
+            "/api/profiles",
+            headers={**common, "Content-Type": "text/plain"},
+            raw=b"{}",
         )
         self.assertEqual(status, 415)
         status, _, _ = self.request(
-            "POST", "/api/profiles", headers={**common, "Content-Type": "application/json"},
+            "POST",
+            "/api/profiles",
+            headers={**common, "Content-Type": "application/json"},
             raw=b" " * (MAX_PANEL_BODY_BYTES + 1),
         )
         self.assertEqual(status, 413)
@@ -190,7 +252,9 @@ class PanelTests(unittest.TestCase):
             ({**self.gateway_headers("one"), "Origin": "null"}, 403),
         ):
             with self.subTest(headers=headers):
-                result, response_headers, _ = self.request("GET", "/v1/models", headers=headers)
+                result, response_headers, _ = self.request(
+                    "GET", "/v1/models", headers=headers
+                )
                 self.assertEqual(result, status)
                 self.assertNotIn("Access-Control-Allow-Origin", response_headers)
         request_api.assert_not_called()
@@ -200,22 +264,37 @@ class PanelTests(unittest.TestCase):
         self.profiles.put("one", "Personal", "POOL_TEST_OTHER_KEY")
         self.profiles.put("two", "Work", "POOL_TEST_PROJECT_KEY")
         request_api.return_value = provider.Reply(200, b'{"ok":true}')
-        with patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY, "OPENAI_API_KEY": SESSION_KEY}):
-            status, _, _ = self.request("GET", "/v1/models", headers=self.gateway_headers("one"))
+        with patch.dict(
+            os.environ,
+            {"POOL_TEST_PROJECT_KEY": PROJECT_KEY, "OPENAI_API_KEY": SESSION_KEY},
+        ):
+            status, _, _ = self.request(
+                "GET", "/v1/models", headers=self.gateway_headers("one")
+            )
             self.assertEqual(status, 401)
             request_api.assert_not_called()
-            headers = {**self.gateway_headers("two"), "Content-Type": "application/json"}
+            headers = {
+                **self.gateway_headers("two"),
+                "Content-Type": "application/json",
+            }
             payload = b'{"model":"example","input":"test"}'
-            status, _, body = self.request("POST", "/v1/responses", headers=headers, raw=payload)
+            status, _, body = self.request(
+                "POST", "/v1/responses", headers=headers, raw=payload
+            )
         self.assertEqual((status, body), (200, b'{"ok":true}'))
-        request_api.assert_called_once_with(PROJECT_KEY, "POST", "/v1/responses", payload)
+        request_api.assert_called_once_with(
+            PROJECT_KEY, "POST", "/v1/responses", payload
+        )
 
     @patch.object(provider, "request_api")
     def test_session_key_overrides_configured_env_only_until_cleared(self, request_api):
         self.profiles.put("one", "Personal", "POOL_TEST_PROJECT_KEY")
         self.profiles.put("two", "Work")
         proof = self.bootstrap()["csrf_token"]
-        self.assertEqual(self.panel_json("/api/key", {"id": "one", "key": "xyz"}, proof=proof)[0], 400)
+        self.assertEqual(
+            self.panel_json("/api/key", {"id": "one", "key": "xyz"}, proof=proof)[0],
+            400,
+        )
         self.assertEqual(
             self.panel_json("/api/key", {"id": "one", "key": SESSION_KEY}, proof=proof),
             (200, {"hasSessionKey": True}),
@@ -226,14 +305,29 @@ class PanelTests(unittest.TestCase):
         self.assertNotIn(SESSION_KEY, json.dumps(listing))
         request_api.return_value = provider.Reply(200, b'{"object":"list","data":[]}')
         with patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY}):
-            self.assertEqual(self.request("GET", "/v1/models", headers=self.gateway_headers("two"))[0], 401)
-            self.assertEqual(self.request("GET", "/v1/models", headers=self.gateway_headers("one"))[0], 200)
+            self.assertEqual(
+                self.request("GET", "/v1/models", headers=self.gateway_headers("two"))[
+                    0
+                ],
+                401,
+            )
+            self.assertEqual(
+                self.request("GET", "/v1/models", headers=self.gateway_headers("one"))[
+                    0
+                ],
+                200,
+            )
             request_api.assert_called_once_with(SESSION_KEY, "GET", "/v1/models", None)
             self.assertEqual(
                 self.panel_json("/api/key", {"id": "one", "key": ""}, proof=proof),
                 (200, {"hasSessionKey": False}),
             )
-            self.assertEqual(self.request("GET", "/v1/models", headers=self.gateway_headers("one"))[0], 200)
+            self.assertEqual(
+                self.request("GET", "/v1/models", headers=self.gateway_headers("one"))[
+                    0
+                ],
+                200,
+            )
             request_api.assert_called_with(PROJECT_KEY, "GET", "/v1/models", None)
         for file in self.directory.iterdir():
             if file.is_file():
@@ -249,9 +343,13 @@ class PanelTests(unittest.TestCase):
                 "message": f"Upstream diagnostics {PROJECT_KEY[:10]}*** {LOCAL_TOKEN}",
             }
         }
-        request_api.return_value = provider.Reply(429, json.dumps(upstream).encode(), "7")
+        request_api.return_value = provider.Reply(
+            429, json.dumps(upstream).encode(), "7"
+        )
         with patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY}):
-            status, headers, body = self.request("GET", "/v1/models", headers=self.gateway_headers("one"))
+            status, headers, body = self.request(
+                "GET", "/v1/models", headers=self.gateway_headers("one")
+            )
         self.assertEqual(status, 429)
         self.assertEqual(headers["Retry-After"], "7")
         self.assertEqual(json.loads(body)["error"]["code"], "rate_limit_exceeded")
@@ -262,9 +360,13 @@ class PanelTests(unittest.TestCase):
     @patch.object(provider, "request_api")
     def test_provider_exceptions_do_not_expose_details(self, request_api):
         self.profiles.put("one", "Personal", "POOL_TEST_PROJECT_KEY")
-        request_api.side_effect = provider.ProviderError(502, "upstream_unavailable", PROJECT_KEY)
+        request_api.side_effect = provider.ProviderError(
+            502, "upstream_unavailable", PROJECT_KEY
+        )
         with patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY}):
-            status, _, body = self.request("GET", "/v1/models", headers=self.gateway_headers("one"))
+            status, _, body = self.request(
+                "GET", "/v1/models", headers=self.gateway_headers("one")
+            )
         self.assertEqual(status, 502)
         self.assertEqual(json.loads(body)["error"]["code"], "upstream_unavailable")
         self.assertNotIn(PROJECT_KEY.encode(), body)
@@ -279,14 +381,18 @@ class PanelTests(unittest.TestCase):
                     request_api.return_value = provider.Reply(200, raw.encode("ascii"))
                     with patch.dict(os.environ, {"POOL_TEST_PROJECT_KEY": PROJECT_KEY}):
                         status, _, body = self.request(
-                            "GET", "/v1/models", headers=self.gateway_headers("one"),
+                            "GET",
+                            "/v1/models",
+                            headers=self.gateway_headers("one"),
                         )
                     self.assertEqual(status, 502)
                     self.assertNotIn(secret, body.decode("utf-8"))
 
     def test_shutdown_stops_server(self):
         proof = self.bootstrap()["csrf_token"]
-        self.assertEqual(self.panel_json("/api/shutdown", {}, proof=proof), (200, {"ok": True}))
+        self.assertEqual(
+            self.panel_json("/api/shutdown", {}, proof=proof), (200, {"ok": True})
+        )
         self.worker.join(timeout=3)
         self.assertFalse(self.worker.is_alive())
 

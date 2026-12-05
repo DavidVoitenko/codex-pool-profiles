@@ -1,12 +1,13 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 from codex_pool_profiles.runtime import (
@@ -17,6 +18,7 @@ from codex_pool_profiles.runtime import (
     server_lease,
     write_state,
 )
+from codex_pool_profiles.web import LoopbackHTTPServer
 
 
 class RuntimeTests(unittest.TestCase):
@@ -65,7 +67,7 @@ class RuntimeTests(unittest.TestCase):
             def log_message(self, *_):
                 pass
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), OtherService) as server:
+        with LoopbackHTTPServer(("127.0.0.1", 0), OtherService) as server:
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
             try:
@@ -105,16 +107,30 @@ class RuntimeTests(unittest.TestCase):
             )
             with child:
                 try:
-                    deadline = time.monotonic() + 10
+                    deadline = time.monotonic() + 20
                     while (
                         read_state(Path(temporary)) is None
                         and child.poll() is None
                         and time.monotonic() < deadline
                     ):
                         time.sleep(0.05)
-                    self.assertIsNotNone(
-                        read_state(Path(temporary)), "first launcher never became ready"
-                    )
+                    if read_state(Path(temporary)) is None:
+                        exit_code = child.poll()
+                        if exit_code is None:
+                            child.terminate()
+                        _, stderr = child.communicate(timeout=10)
+                        detail = re.sub(
+                            r"[A-Za-z0-9_-]{43,}", "[REDACTED]", stderr.strip()
+                        )[:500]
+                        status = (
+                            "readiness timed out"
+                            if exit_code is None
+                            else f"exit code {exit_code}"
+                        )
+                        self.fail(
+                            f"first launcher never became ready ({status}); "
+                            f"stderr: {detail or '(empty)'}"
+                        )
                     second = subprocess.check_output(
                         command + ["--port", "0", "serve"], text=True, timeout=15
                     ).strip()
@@ -128,5 +144,6 @@ class RuntimeTests(unittest.TestCase):
                     self.assertEqual(len(credentials["api_key"]), 43)
                     self.assertNotIn(credentials["api_key"], url)
                 finally:
-                    child.terminate()
-                    child.communicate(timeout=10)
+                    if child.poll() is None:
+                        child.terminate()
+                        child.communicate(timeout=10)

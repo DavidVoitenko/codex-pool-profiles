@@ -10,6 +10,7 @@ import sqlite3
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
+from socketserver import TCPServer
 from threading import Lock, Thread
 
 from .. import provider
@@ -24,7 +25,11 @@ STATIC_FILES = {
     "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
 }
 PANEL_ACTIONS = {
-    "/api/profiles", "/api/login", "/api/status", "/api/key", "/api/shutdown",
+    "/api/profiles",
+    "/api/login",
+    "/api/status",
+    "/api/key",
+    "/api/shutdown",
 }
 GATEWAY_ROUTES = {("GET", "/v1/models"), ("POST", "/v1/responses")}
 CSP = (
@@ -32,7 +37,13 @@ CSP = (
     "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )
 CODEX_STATUSES = {
-    "busy", "missing_cli", "started", "pending", "signed_in", "signed_out", "unavailable",
+    "busy",
+    "missing_cli",
+    "started",
+    "pending",
+    "signed_in",
+    "signed_out",
+    "unavailable",
 }
 _ERROR_IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,79}")
 _OPENAI_KEY = re.compile(r"sk-[A-Za-z0-9_-]{16,509}")
@@ -45,7 +56,9 @@ class RequestError(Exception):
         self.code = code
 
 
-def _expect_fields(data: dict[str, object], required: set[str], optional: set[str] = frozenset()) -> None:
+def _expect_fields(
+    data: dict[str, object], required: set[str], optional: set[str] = frozenset()
+) -> None:
     if data.keys() - (required | optional) or required - data.keys():
         raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_request")
     if any(not isinstance(value, str) for value in data.values()):
@@ -69,14 +82,18 @@ def _safe_upstream_error(payload: object) -> dict:
         details = payload["error"]
         code = _safe_code(details.get("code"), code)
         kind = _safe_code(details.get("type"), kind)
-    return _api_error(code, "The OpenAI API returned an error for the selected profile.", kind)
+    return _api_error(
+        code, "The OpenAI API returned an error for the selected profile.", kind
+    )
 
 
 def _contains_credential(payload: object, credentials: tuple[str, ...]) -> bool:
     remaining = [payload]
     while remaining:
         value = remaining.pop()
-        if isinstance(value, str) and any(credential in value for credential in credentials):
+        if isinstance(value, str) and any(
+            credential in value for credential in credentials
+        ):
             return True
         if isinstance(value, dict):
             remaining.extend(value)
@@ -86,18 +103,36 @@ def _contains_credential(payload: object, credentials: tuple[str, ...]) -> bool:
     return False
 
 
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self) -> None:
+        # The panel only listens on a numeric loopback address. Reverse DNS is unnecessary.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def make_server(
-    profiles: Profiles, codex: CodexCLI, api_token: str, port: int = 0, *,
+    profiles: Profiles,
+    codex: CodexCLI,
+    api_token: str,
+    port: int = 0,
+    *,
     panel_token: str | None = None,
 ) -> ThreadingHTTPServer:
     """Bind the panel to loopback. The caller runs and closes the server."""
-    if not api_token or not api_token.isascii() or not api_token.isprintable() or " " in api_token:
+    if (
+        not api_token
+        or not api_token.isascii()
+        or not api_token.isprintable()
+        or " " in api_token
+    ):
         raise ValueError("A local API token is required.")
     token_bytes = api_token.encode("ascii")
     authorization = b"Bearer " + token_bytes
     if panel_token is None:
         panel_token = secrets.token_urlsafe(32)
-    if panel_token == api_token or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", panel_token):
+    if panel_token == api_token or not re.fullmatch(
+        r"[A-Za-z0-9_-]{1,128}", panel_token
+    ):
         raise ValueError("A separate URL-safe panel token is required.")
     panel_bytes = panel_token.encode("ascii")
     csrf_token = secrets.token_urlsafe(32)
@@ -123,7 +158,13 @@ def make_server(
         def log_message(self, format, *args):
             pass
 
-        def _send(self, status: int, data: bytes, content_type: str, retry_after: str | None = None):
+        def _send(
+            self,
+            status: int,
+            data: bytes,
+            content_type: str,
+            retry_after: str | None = None,
+        ):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
@@ -157,17 +198,23 @@ def make_server(
 
         def _check_panel_access(self, origin: str):
             origins = self.headers.get_all("Origin")
-            if self.path.startswith("/api/") and not self._matches_header("X-Panel-Token", panel_bytes):
+            if self.path.startswith("/api/") and not self._matches_header(
+                "X-Panel-Token", panel_bytes
+            ):
                 raise RequestError(HTTPStatus.FORBIDDEN, "forbidden")
             if self.command == "POST":
-                if origins != [origin] or not self._matches_header("X-CSRF-Token", csrf_bytes):
+                if origins != [origin] or not self._matches_header(
+                    "X-CSRF-Token", csrf_bytes
+                ):
                     raise RequestError(HTTPStatus.FORBIDDEN, "forbidden")
             elif origins not in (None, [origin]):
                 raise RequestError(HTTPStatus.FORBIDDEN, "forbidden")
 
         def _matches_header(self, name: str, expected: bytes) -> bool:
             values = self.headers.get_all(name) or []
-            return len(values) == 1 and hmac.compare_digest(values[0].encode("latin-1"), expected)
+            return len(values) == 1 and hmac.compare_digest(
+                values[0].encode("latin-1"), expected
+            )
 
         def _read_body(self, limit: int) -> bytes:
             if self.headers.get_all("Transfer-Encoding"):
@@ -216,7 +263,9 @@ def make_server(
                     if challenge is None:
                         raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_request")
                     health["proof"] = hmac.new(
-                        token_bytes, challenge[1].encode("ascii"), hashlib.sha256,
+                        token_bytes,
+                        challenge[1].encode("ascii"),
+                        hashlib.sha256,
                     ).hexdigest()
                 self._json(HTTPStatus.OK, health)
             elif self.path == "/api/profiles":
@@ -241,9 +290,13 @@ def make_server(
             if self.path == "/api/profiles":
                 _expect_fields(data, {"id", "label"}, {"api_key_env"})
                 try:
-                    profile = profiles.put(data["id"], data["label"], data.get("api_key_env", ""))
+                    profile = profiles.put(
+                        data["id"], data["label"], data.get("api_key_env", "")
+                    )
                 except ValueError:
-                    raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_profile") from None
+                    raise RequestError(
+                        HTTPStatus.BAD_REQUEST, "invalid_profile"
+                    ) from None
                 self._json(HTTPStatus.CREATED, {"profile": profile_data(profile)})
                 return
             if self.path == "/api/key":
@@ -263,9 +316,15 @@ def make_server(
             profile = self._get_profile(data["id"])
             home = profiles.codex_home(profile.identifier)
             try:
-                result = codex.start_login(home) if self.path == "/api/login" else codex.status(home)
+                result = (
+                    codex.start_login(home)
+                    if self.path == "/api/login"
+                    else codex.status(home)
+                )
             except OSError:
-                raise RequestError(HTTPStatus.SERVICE_UNAVAILABLE, "codex_error") from None
+                raise RequestError(
+                    HTTPStatus.SERVICE_UNAVAILABLE, "codex_error"
+                ) from None
             if result not in CODEX_STATUSES:
                 raise RequestError(HTTPStatus.SERVICE_UNAVAILABLE, "codex_error")
             self._json(HTTPStatus.OK, {"status": result})
@@ -284,21 +343,27 @@ def make_server(
             with key_lock:
                 api_key = session_keys.get(profile.identifier)
             if api_key is None:
-                api_key = os.environ.get(profile.api_key_env) if profile.api_key_env else None
+                api_key = (
+                    os.environ.get(profile.api_key_env) if profile.api_key_env else None
+                )
             if not api_key:
                 raise RequestError(HTTPStatus.UNAUTHORIZED, "api_key_required")
 
             payload = None
             if self.command == "POST":
                 payload = self._read_body(provider.MAX_REQUEST_BYTES)
-            elif self.headers.get_all("Transfer-Encoding") or self.headers.get_all("Content-Length") not in (None, ["0"]):
+            elif self.headers.get_all("Transfer-Encoding") or self.headers.get_all(
+                "Content-Length"
+            ) not in (None, ["0"]):
                 raise RequestError(HTTPStatus.BAD_REQUEST, "unexpected_body")
 
             reply = provider.request_api(api_key, self.command, self.path, payload)
             try:
                 decoded = json.loads(reply.body)
             except (ValueError, RecursionError):
-                raise RequestError(HTTPStatus.BAD_GATEWAY, "invalid_upstream_response") from None
+                raise RequestError(
+                    HTTPStatus.BAD_GATEWAY, "invalid_upstream_response"
+                ) from None
             if reply.status >= 400:
                 decoded = _safe_upstream_error(decoded)
                 body = json.dumps(decoded).encode("utf-8")
@@ -321,20 +386,29 @@ def make_server(
                     elif self.command == "POST":
                         self._post_panel()
                     else:
-                        raise RequestError(HTTPStatus.METHOD_NOT_ALLOWED, "unsupported_method")
+                        raise RequestError(
+                            HTTPStatus.METHOD_NOT_ALLOWED, "unsupported_method"
+                        )
             except provider.ProviderError as error:
                 code = _safe_code(error.code, "upstream_error")
-                self._json(error.status, _api_error(code, "The gateway could not complete the request."))
+                self._json(
+                    error.status,
+                    _api_error(code, "The gateway could not complete the request."),
+                )
             except RequestError as error:
                 response = (
-                    _api_error(error.code, "The gateway could not complete the request.")
-                    if gateway else {"error": error.code}
+                    _api_error(
+                        error.code, "The gateway could not complete the request."
+                    )
+                    if gateway
+                    else {"error": error.code}
                 )
                 self._json(error.status, response)
             except (OSError, sqlite3.Error, ValueError):
                 body = (
                     _api_error("storage_error", "Could not access the profile data.")
-                    if gateway else {"error": "storage_error"}
+                    if gateway
+                    else {"error": "storage_error"}
                 )
                 self._json(HTTPStatus.INTERNAL_SERVER_ERROR, body)
 
@@ -343,6 +417,6 @@ def make_server(
         do_HEAD = _dispatch
         do_OPTIONS = _dispatch
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = LoopbackHTTPServer(("127.0.0.1", port), Handler)
     server.panel_token = panel_token
     return server
