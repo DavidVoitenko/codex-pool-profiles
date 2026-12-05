@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*काम और निजी Codex सत्र अलग रखें और हर अनुरोध के लिए OpenAI API प्रोजेक्ट चुनें।*
+
+*इन भाषाओं में पढ़ें* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · link:it.adoc[Italiano] · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== डाउनलोड
+
+[cols="1,2,3",options="header"]
+|===
+| सिस्टम | डाउनलोड | खोलें
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| ZIP निकालें और *Codex Pool Profiles.app* खोलें।
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| डाउनलोड की गई EXE खोलें।
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| आर्काइव निकालें और +codex-pool+ चलाएँ।
+|===
+
+macOS पर *About This Mac* में चिप या प्रोसेसर देखें। Windows पर *Settings → System → About → System type* देखें। Linux पर +uname -m+ चलाएँ (+x86_64+ का अर्थ x64 और +aarch64+ का अर्थ ARM64 है)।
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[रिलीज़ नोट और सभी डाउनलोड] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[SHA-256 चेकसम]
+
+== पहली प्रोफ़ाइल बनाएँ
+
+. ऐप खोलें। यह आपके डिफ़ॉल्ट ब्राउज़र में स्थानीय पैनल खोलेगा। भाषा चुनें।
+. *Work* जैसा नाम दर्ज करें और *प्रोफ़ाइल बनाएँ* चुनें। साइन इन करने से पहले भी प्रोफ़ाइल बना सकते हैं।
+. आधिकारिक Codex CLI इंस्टॉल करें, अपनी प्रोफ़ाइल पर *साइन इन करें* चुनें और ब्राउज़र में साइन-इन पूरा करें। पुष्टि के लिए *साइन-इन स्थिति जाँचें* चुनें। https://learn.chatgpt.com/docs/codex/cli[आधिकारिक Codex CLI इंस्टॉलेशन]
+. *Codex खोलें* चुनें और टर्मिनल सत्र शुरू करने के लिए प्रोजेक्ट फ़ोल्डर चुनें। Linux पर इसके लिए संगत फ़ाइल चयनकर्ता और टर्मिनल एमुलेटर चाहिए। मैन्युअल कमांड देखने के लिए *टर्मिनल में इस्तेमाल करें* खोलें।
+
+image::../images/panel-hi.png[Codex Pool Profiles ब्राउज़र पैनल]
+
+=== OpenAI API क्लाइंट कनेक्ट करें
+
+*स्थानीय API गेटवे* खोलें और चुनी हुई प्रोफ़ाइल के लिए सेशन API key सेट करें। आप उसके प्रोजेक्ट key वाली एनवायरनमेंट वेरिएबल का नाम भी दे सकते हैं। स्थानीय base URL और bearer token पाने के लिए +connection+ कमांड चलाएँ। +X-Codex-Pool-Profile+ हेडर में प्रोफ़ाइल ID सेट करें। गेटवे मॉडल सूची और बिना स्ट्रीमिंग वाले Responses अनुरोधों का समर्थन करता है।
+
+Codex साइन-इन आधिकारिक CLI और हर प्रोफ़ाइल के अलग Codex home का उपयोग करता है। API गेटवे OpenAI Platform प्रोजेक्ट key उपयोग करता है और API का शुल्क उसी प्रोजेक्ट पर लगता है।
+
+=== सहायता और स्रोत
+
+Windows SmartScreen या macOS Gatekeeper डाउनलोड के बारे में चेतावनी दे सकते हैं। Windows executable पर प्रकाशक का हस्ताक्षर नहीं है और macOS ऐप notarized नहीं है। तकनीकी गाइड में चेकसम जाँच, हर डाउनलोड के लिए टर्मिनल कमांड, सोर्स से इंस्टॉल करना और API अनुरोध का उदाहरण है।
+
+link:../../GUIDE.txt[तकनीकी गाइड] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[समस्या रिपोर्ट करें] · link:../../LICENSE[MIT लाइसेंस]
+
+Codex Pool Profiles एक स्वतंत्र प्रोजेक्ट है। आधिकारिक Codex CLI और API OpenAI संचालित करता है।

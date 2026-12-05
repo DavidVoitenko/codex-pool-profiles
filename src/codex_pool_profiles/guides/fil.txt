@@ -9,6 +9,10 @@ Mga download at mabilis na pagsisimula sa 15 wika:
 Mga release download:
   https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
 
+Para sa buong teknikal na gabay para sa na-download na app, pumunta sa:
+  https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt
+
+
 Buksan ang na-download na app
 -----------------------------
 macOS: Piliin ang Apple Silicon (arm64) o Intel (x64). I-extract ang ZIP at buksan ang Codex Pool Profiles.app.

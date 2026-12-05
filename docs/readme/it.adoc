@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*Tieni separate le sessioni personali e di lavoro di Codex e scegli quale progetto API OpenAI gestisce ogni richiesta.*
+
+*Leggi in* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · Italiano · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== Download
+
+[cols="1,2,3",options="header"]
+|===
+| Sistema | Download | Avvio
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| Estrai lo ZIP e apri *Codex Pool Profiles.app*.
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| Apri il file EXE scaricato.
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| Estrai l’archivio ed esegui `codex-pool`.
+|===
+
+Su macOS, controlla *Informazioni su questo Mac* per conoscere il chip o il processore. Su Windows, vai in *Impostazioni → Sistema → Informazioni sul sistema → Tipo di sistema*. Su Linux, esegui `uname -m` (`x86_64` indica x64 e `aarch64` ARM64).
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[Note di rilascio e tutti i download] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[Checksum SHA-256]
+
+== Crea il tuo primo profilo
+
+. Apri l’app. Si aprirà un pannello locale nel browser predefinito. Scegli la lingua.
+. Inserisci un nome, ad esempio *Lavoro*, e seleziona *Crea profilo*. Puoi creare profili prima di accedere.
+. Installa la CLI ufficiale di Codex, seleziona *Accedi* nel profilo e completa l’accesso nel browser. Seleziona *Controlla lo stato di accesso* per confermare. https://learn.chatgpt.com/docs/codex/cli[Installazione ufficiale della CLI di Codex]
+. Seleziona *Apri Codex* e scegli la cartella del progetto per avviare una sessione terminale con il profilo selezionato. Su Linux questa operazione richiede un selettore di file e un emulatore di terminale compatibili. Espandi *Usa in un terminale* per vedere il comando manuale.
+
+image::../images/panel-it.png[Pannello web di Codex Pool Profiles]
+
+== Collega un client dell’API OpenAI
+
+Apri *Gateway API locale* e imposta una chiave API di sessione per il profilo scelto. Puoi anche configurare il nome di una variabile d’ambiente che contiene la chiave del progetto. Esegui il comando `connection` per ottenere l’URL base locale e il token bearer. Imposta l’intestazione `X-Codex-Pool-Profile` del client sull’ID del profilo. Il gateway consente di elencare i modelli e inviare richieste Responses senza streaming.
+
+L’accesso a Codex usa la CLI ufficiale e una directory Codex separata per ogni profilo. OpenAI addebita le richieste del gateway al progetto Platform associato alla chiave API selezionata.
+
+== Assistenza e codice sorgente
+
+Windows SmartScreen o macOS Gatekeeper potrebbero mostrare un avviso sul download. L’eseguibile Windows non è firmato dall’editore e l’app macOS non è autenticata da Apple. La guida tecnica illustra come verificare i checksum, eseguire i comandi da terminale per ogni download, installare dai sorgenti e provare una richiesta API.
+
+link:../../GUIDE.txt[Guida tecnica] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[Segnala un problema] · link:../../LICENSE[Licenza MIT]
+
+Codex Pool Profiles è un progetto indipendente. OpenAI gestisce la CLI e l’API ufficiali di Codex.

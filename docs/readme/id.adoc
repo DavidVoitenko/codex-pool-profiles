@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*Pisahkan sesi Codex untuk pekerjaan dan pribadi, lalu pilih proyek OpenAI API yang menangani setiap permintaan.*
+
+*Baca dalam* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · link:it.adoc[Italiano] · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== Unduh
+
+[cols="1,2,3",options="header"]
+|===
+| Sistem | Unduh | Buka
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| Ekstrak ZIP lalu buka *Codex Pool Profiles.app*.
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| Buka EXE yang telah diunduh.
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| Ekstrak arsip lalu jalankan +codex-pool+.
+|===
+
+Di macOS, periksa *About This Mac* untuk mengetahui chip atau prosesor. Di Windows, periksa *Settings → System → About → System type*. Di Linux, jalankan +uname -m+ (+x86_64+ berarti x64, +aarch64+ berarti ARM64).
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[Catatan rilis dan semua unduhan] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[Checksum SHA-256]
+
+== Buat profil pertama
+
+. Buka aplikasi. Panel lokal akan terbuka di browser default Anda. Pilih bahasa.
+. Masukkan nama seperti *Work*, lalu pilih *Buat profil*. Anda dapat membuat profil sebelum masuk.
+. Pasang Codex CLI resmi, pilih *Masuk* di profil, lalu selesaikan proses masuk di browser. Pilih *Periksa status masuk* untuk mengonfirmasi. https://learn.chatgpt.com/docs/codex/cli[Petunjuk pemasangan Codex CLI resmi]
+. Pilih *Buka Codex* dan folder proyek untuk memulai sesi terminal dengan profil terpilih. Di Linux, tindakan ini memerlukan pemilih berkas dan emulator terminal yang kompatibel. Buka *Gunakan di terminal* untuk melihat perintah manual.
+
+image::../images/panel-id.png[Panel browser Codex Pool Profiles]
+
+=== Hubungkan klien OpenAI API
+
+Buka *Gateway API lokal* dan tetapkan kunci API sesi untuk profil pilihan Anda. Anda juga dapat mengatur nama variabel lingkungan yang menyimpan kunci proyeknya. Jalankan perintah +connection+ untuk mendapatkan base URL lokal dan bearer token. Tetapkan ID profil pada header +X-Codex-Pool-Profile+. Gateway mendukung daftar model dan permintaan Responses tanpa streaming.
+
+Proses masuk Codex menggunakan CLI resmi dan Codex home tersendiri untuk setiap profil. Gateway API menggunakan kunci proyek OpenAI Platform dan membebankan penggunaan API ke proyek tersebut.
+
+=== Bantuan dan kode sumber
+
+Windows SmartScreen atau macOS Gatekeeper mungkin memperingatkan Anda tentang unduhan ini. Executable Windows tidak memiliki tanda tangan penerbit dan aplikasi macOS belum dinotariskan. Panduan teknis menjelaskan verifikasi checksum, perintah terminal untuk setiap unduhan, pemasangan dari kode sumber, dan contoh permintaan API.
+
+link:../../GUIDE.txt[Petunjuk teknis] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[Laporkan masalah] · link:../../LICENSE[Lisensi MIT]
+
+Codex Pool Profiles adalah proyek independen. OpenAI mengoperasikan Codex CLI dan API resmi.

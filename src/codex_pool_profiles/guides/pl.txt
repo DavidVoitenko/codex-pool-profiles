@@ -14,7 +14,7 @@ Wydania:
 Uruchamianie pobranej aplikacji
 -------------------------------
 macOS: wybierz Apple Silicon (arm64) lub Intel (x64). Rozpakuj archiwum ZIP
- i otwórz Codex Pool Profiles.app.
+i otwórz Codex Pool Profiles.app.
 
 Windows: sprawdź typ systemu w Settings > System > About. Pobierz i otwórz
 aplikację EXE dla x64 lub ARM64.
@@ -190,3 +190,4 @@ Zgłoś problem: https://github.com/DavidVoitenko/codex-pool-profiles/issues
 
 Licencja MIT. Wydawca: Davyd Voitenko. Codex Pool Profiles to niezależny
 projekt. OpenAI utrzymuje oficjalne Codex CLI i API.
+Pełny przewodnik techniczny: https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

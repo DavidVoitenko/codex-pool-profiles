@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*İş ve kişisel Codex oturumlarını ayrı tutun; her isteği hangi OpenAI API projesinin işleyeceğini seçin.*
+
+*Diller* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · link:it.adoc[Italiano] · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== İndir
+
+[cols="1,2,3",options="header"]
+|===
+| Sistem | İndirme | Açma
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| ZIP dosyasını çıkarın ve *Codex Pool Profiles.app* uygulamasını açın.
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| İndirilen EXE dosyasını açın.
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| Arşivi çıkarın ve +codex-pool+ komutunu çalıştırın.
+|===
+
+macOS'ta yonganızı veya işlemcinizi *Bu Mac Hakkında* bölümünden kontrol edin. Windows'ta *Ayarlar → Sistem → Hakkında → Sistem türü* bölümüne bakın. Linux'ta +uname -m+ komutunu çalıştırın (+x86_64+ x64, +aarch64+ ARM64 anlamına gelir).
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[Sürüm notları ve tüm indirmeler] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[SHA-256 sağlama toplamları]
+
+== İlk profilinizi oluşturun
+
+. Uygulamayı açın. Varsayılan tarayıcınızda yerel bir panel açılır. Dilinizi seçin.
+. *İş* gibi bir ad girin ve *Profil oluştur*'u seçin. Oturum açmadan da profil oluşturabilirsiniz.
+. Resmî Codex CLI'ı yükleyin, profilinizde *Oturum aç*'ı seçin ve tarayıcıdaki oturum açma işlemini tamamlayın. Doğrulamak için *Oturum açma durumunu kontrol et*'i seçin. https://learn.chatgpt.com/docs/codex/cli[Resmî Codex CLI yükleme talimatları]
+. *Codex'i aç*'ı seçin ve seçili profille terminal oturumu başlatmak için proje klasörünüzü seçin. Linux'ta bu işlem uyumlu bir dosya seçici ve terminal öykünücüsü gerektirir. Elle çalıştıracağınız komutu görmek için *Terminalde kullan* bölümünü genişletin.
+
+image::../images/panel-tr.png[Codex Pool Profiles tarayıcı paneli]
+
+=== OpenAI API istemcisi bağlama
+
+*Yerel API ağ geçidi*'ni açın ve seçtiğiniz profil için bir oturum API anahtarı ayarlayın. Proje anahtarını içeren ortam değişkeninin adını da belirtebilirsiniz. Yerel temel URL'yi ve bearer token'ı almak için +connection+ komutunu çalıştırın. İstemcinin +X-Codex-Pool-Profile+ başlığını profil kimliğine ayarlayın. Ağ geçidi model listesini ve akışsız Responses isteklerini destekler.
+
+Codex oturum açma işlemi resmî CLI'ı ve her profil için ayrı bir Codex ana dizinini kullanır. API ağ geçidi OpenAI Platform proje anahtarını kullanır ve API kullanım ücretlerini bu projeye yansıtır.
+
+=== Yardım ve kaynak kodu
+
+Windows SmartScreen veya macOS Gatekeeper indirme hakkında uyarı gösterebilir. Windows çalıştırılabilir dosyasının yayıncı imzası yoktur; macOS uygulaması noter onaylı değildir. Teknik kılavuzda sağlama toplamlarını doğrulama, her indirme için terminal komutları, kaynaktan kurulum ve örnek API isteği açıklanır.
+
+link:../../GUIDE.txt[Teknik kılavuz] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[Sorun bildirin] · link:../../LICENSE[MIT Lisansı]
+
+Codex Pool Profiles bağımsız bir projedir. Resmî Codex CLI ve API, OpenAI tarafından işletilir.

@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*Розділяйте робочі й особисті сеанси Codex та вибирайте проєкт OpenAI API для кожного запиту.*
+
+*Читайте мовою* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · link:it.adoc[Italiano] · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== Завантаження
+
+[cols="1,2,3",options="header"]
+|===
+| Система | Завантажити | Запуск
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| Розпакуйте ZIP-архів і відкрийте *Codex Pool Profiles.app*.
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| Відкрийте завантажений EXE-файл.
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| Розпакуйте архів і запустіть +codex-pool+.
+|===
+
+На macOS знайдіть відомості про процесор у *About This Mac*. У Windows відкрийте *Settings → System → About → System type*. У Linux виконайте +uname -m+ (+x86_64+ означає x64, +aarch64+ — ARM64).
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[Нотатки до випуску й усі завантаження] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[Контрольні суми SHA-256]
+
+== Створіть перший профіль
+
+. Відкрийте застосунок. Він відкриє локальну панель у типовому браузері. Виберіть мову.
+. Введіть назву, наприклад *Work*, і натисніть *Створити профіль*. Профілі можна створювати до входу.
+. Установіть офіційний Codex CLI, натисніть *Увійти* в профілі та завершіть вхід у браузері. Натисніть *Перевірити стан входу*. https://learn.chatgpt.com/docs/codex/cli[Установлення офіційного Codex CLI]
+. Натисніть *Відкрити Codex* і виберіть папку проєкту, щоб запустити сеанс термінала з вибраним профілем. У Linux для цього потрібні сумісні засіб вибору папок і емулятор термінала. Розгорніть *Використовувати в терміналі*, щоб побачити команду для ручного запуску.
+
+image::../images/panel-uk.png[Панель Codex Pool Profiles у браузері]
+
+=== Підключення клієнта OpenAI API
+
+Відкрийте *Локальний шлюз API* та задайте ключ сеансу для вибраного профілю. Також можна вказати назву змінної середовища, у якій зберігається ключ проєкту. Виконайте команду +connection+, щоб отримати локальну базову URL-адресу й токен Bearer. Укажіть ID профілю в заголовку +X-Codex-Pool-Profile+. Шлюз підтримує отримання списку моделей і запити Responses без потокової передачі.
+
+Для входу в Codex використовується офіційний CLI та окремий домашній каталог Codex для кожного профілю. Шлюз API використовує ключ проєкту OpenAI Platform; витрати за API стягуються з цього проєкту.
+
+=== Довідка та вихідний код
+
+Windows SmartScreen або macOS Gatekeeper можуть попередити про завантаження. Виконуваний файл Windows не має підпису видавця, а застосунок macOS не нотаризований. У технічному посібнику описано перевірку контрольних сум, команди термінала для кожного завантаження, встановлення з вихідного коду та приклад API-запиту.
+
+link:../../GUIDE.txt[Технічний посібник] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[Повідомити про проблему] · link:../../LICENSE[Ліцензія MIT]
+
+Codex Pool Profiles — незалежний проєкт. OpenAI підтримує офіційні Codex CLI та API.

@@ -190,3 +190,4 @@ it, pl, nl, sv, tr, hi, fil та id.
 
 Ліцензія MIT. Видавець — Davyd Voitenko. Codex Pool Profiles — незалежний
 проєкт. OpenAI підтримує офіційні Codex CLI та API.
+Повний технічний посібник: https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt

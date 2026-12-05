@@ -1,0 +1,54 @@
+= Codex Pool Profiles
+:notitle:
+
+image::../images/banner.jpg[Codex Pool Profiles]
+
+*Paghiwalayin ang mga sesyon sa trabaho at personal na Codex, at piliin kung aling OpenAI API project ang hahawak sa bawat request.*
+
+*Basahin sa* link:../../README.adoc[English] · link:ru.adoc[Русский] · link:uk.adoc[Українська] · link:es.adoc[Español] · link:pt.adoc[Português] · link:de.adoc[Deutsch] · link:fr.adoc[Français] · link:it.adoc[Italiano] · link:pl.adoc[Polski] · link:nl.adoc[Nederlands] · link:sv.adoc[Svenska] · link:tr.adoc[Türkçe] · link:hi.adoc[हिन्दी] · link:fil.adoc[Filipino] · link:id.adoc[Bahasa Indonesia]
+
+== I-download
+
+[cols="1,2,3",options="header"]
+|===
+| System | I-download | Buksan
+
+| macOS
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-arm64.zip[Apple Silicon] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-macos-x64.zip[Intel]
+| I-extract ang ZIP at buksan ang *Codex Pool Profiles.app*.
+
+| Windows
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-x64.exe[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-windows-arm64.exe[ARM64]
+| Buksan ang na-download na EXE.
+
+| Linux
+| https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-x64.tar.gz[x64] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/codex-pool-linux-arm64.tar.gz[ARM64]
+| I-extract ang archive at patakbuhin ang +codex-pool+.
+|===
+
+Sa macOS, tingnan ang *About This Mac* para malaman ang chip o processor. Sa Windows, tingnan ang *Settings → System → About → System type*. Sa Linux, patakbuhin ang +uname -m+ (+x86_64+ para sa x64, +aarch64+ para sa ARM64).
+
+https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest[Mga release note at lahat ng download] · https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest/download/SHA256SUMS[Mga SHA-256 checksum]
+
+== Gumawa ng unang profile
+
+. Buksan ang app. Magbubukas ito ng lokal na panel sa default browser mo. Pumili ng wika.
+. Maglagay ng pangalan gaya ng *Work* at piliin ang *Gumawa ng profile*. Puwede kang gumawa ng profile bago mag-sign in.
+. I-install ang opisyal na Codex CLI, piliin ang *Mag-sign in* sa profile at tapusin ang pag-sign in sa browser. Piliin ang *Tingnan ang status ng pag-sign in* para kumpirmahin. https://learn.chatgpt.com/docs/codex/cli[Opisyal na pag-install ng Codex CLI]
+. Piliin ang *Buksan ang Codex* at ang folder ng proyekto para magsimula ng terminal session gamit ang napiling profile. Sa Linux, kailangan ng compatible na file chooser at terminal emulator. Buksan ang *Gamitin sa terminal* para makita ang manual na command.
+
+image::../images/panel-fil.png[Browser panel ng Codex Pool Profiles]
+
+=== Ikonekta ang OpenAI API client
+
+Buksan ang *Lokal na API gateway* at magtakda ng session API key para sa napiling profile. Puwede mo ring ilagay ang pangalan ng environment variable na may project key nito. Patakbuhin ang +connection+ command para makuha ang lokal na base URL at bearer token. Itakda ang profile ID sa +X-Codex-Pool-Profile+ header. Sinusuportahan ng gateway ang listahan ng mga model at non-streaming na Responses request.
+
+Gumagamit ang Codex sign-in ng opisyal na CLI at hiwalay na Codex home para sa bawat profile. Gumagamit ang API gateway ng OpenAI Platform project key at sa proyektong iyon sinisingil ang paggamit ng API.
+
+=== Tulong at source
+
+Maaaring magpakita ng babala ang Windows SmartScreen o macOS Gatekeeper tungkol sa download. Walang publisher signature ang Windows executable at hindi notarized ang macOS app. Nasa teknikal na gabay ang pag-verify ng checksum, mga terminal command para sa bawat download, pag-install mula sa source, at halimbawang API request.
+
+link:../../GUIDE.txt[Teknikal na gabay] · https://github.com/DavidVoitenko/codex-pool-profiles/issues[Mag-ulat ng isyu] · link:../../LICENSE[Lisensyang MIT]
+
+Independiyenteng proyekto ang Codex Pool Profiles. OpenAI ang nagpapatakbo sa opisyal na Codex CLI at API.

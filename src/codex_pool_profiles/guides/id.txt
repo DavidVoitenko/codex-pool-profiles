@@ -9,6 +9,10 @@ Unduhan dan panduan cepat dalam 15 bahasa:
 Unduhan rilis:
   https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
 
+Untuk panduan teknis lengkap bagi aplikasi yang diunduh, buka:
+  https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt
+
+
 Buka aplikasi yang diunduh
 --------------------------
 macOS: Pilih Apple Silicon (arm64) atau Intel (x64). Ekstrak ZIP lalu buka Codex Pool Profiles.app.

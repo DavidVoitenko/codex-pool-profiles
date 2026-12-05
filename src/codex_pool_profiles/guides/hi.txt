@@ -9,6 +9,10 @@ Codex CLI प्रोफ़ाइलों और OpenAI Platform प्रो�
 रिलीज़ डाउनलोड:
   https://github.com/DavidVoitenko/codex-pool-profiles/releases/latest
 
+डाउनलोड किए ऐप के लिए पूरी तकनीकी गाइड यहाँ देखें:
+  https://github.com/DavidVoitenko/codex-pool-profiles/blob/main/GUIDE.txt
+
+
 डाउनलोड किया ऐप खोलें
 ---------------------
 macOS: Apple Silicon (arm64) या Intel (x64) चुनें। ZIP निकालें और Codex Pool Profiles.app खोलें।
