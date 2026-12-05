@@ -1,0 +1,130 @@
+import json
+import os
+import queue
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+from urllib.request import ProxyHandler, Request, build_opener
+
+URL_PATTERN = re.compile(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/")
+TEST_LABEL = "Portable check Ж"
+TEST_KEY = "packaging-smoke-test-provider-key"
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(message)
+
+
+def check(command: list[str], workspace: Path) -> None:
+    if Path(command[0]).name.lower() in {"start.sh", "start.command", "start.cmd"}:
+        (workspace / "codex_pool_profiles.py").write_text(
+            'raise SystemExit("The working directory shadowed the application")\n', encoding="utf-8"
+        )
+    system_variables = ("PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR")
+    env = {name: os.environ[name] for name in system_variables if name in os.environ}
+    env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8", POOL_SMOKE_KEY=TEST_KEY)
+    data = [*command, "--data-dir", str(workspace / "profile data Ж")]
+    options = dict(cwd=workspace, env=env, encoding="utf-8", errors="replace",
+                   stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    guide = subprocess.run([*command, "guide", "ru"], check=True, stdout=subprocess.PIPE,
+                           timeout=40, **options).stdout
+    require(re.search(r"[А-Яа-я]", guide) is not None, "The packaged Russian guide is missing or unreadable")
+    added = subprocess.run([*data, "add", "portable-check", "--label", TEST_LABEL,
+                            "--api-key-env", "POOL_SMOKE_KEY"], check=True,
+                           stdout=subprocess.PIPE, timeout=40, **options).stdout
+    profiles = subprocess.run([*data, "list"], check=True, stdout=subprocess.PIPE,
+                              timeout=40, **options).stdout
+    require(TEST_LABEL in json.dumps(json.loads(profiles), ensure_ascii=False), "The profile did not persist")
+
+    options["stderr"] = subprocess.STDOUT
+    server = subprocess.Popen([*data, "--port", "0", "serve"], stdout=subprocess.PIPE,
+                              start_new_session=os.name != "nt", **options)
+    lines: queue.SimpleQueue[str] = queue.SimpleQueue()
+    output: list[str] = []
+
+    def read_output() -> None:
+        with server.stdout:
+            for line in server.stdout:
+                output.append(line)
+                lines.put(line.strip())
+        lines.put("")
+
+    reader = threading.Thread(target=read_output, daemon=True)
+    reader.start()
+    try:
+        try:
+            url = lines.get(timeout=40)
+        except queue.Empty:
+            raise RuntimeError("The local server did not announce its URL") from None
+        require(URL_PATTERN.fullmatch(url) is not None, "Unexpected local server startup output")
+        opener = build_opener(ProxyHandler({}))
+        with opener.open(url + "health", timeout=8) as response:
+            require(json.load(response) == {"ok": True, "service": "codex-pool-profiles"},
+                    "Unexpected local service health response")
+        with opener.open(url, timeout=8) as response:
+            require(response.headers.get_content_type() == "text/html", "Local panel did not return HTML")
+            html = response.read().decode("utf-8")
+        require("Codex Pool Profiles" in html, "The packaged local panel is missing")
+        assets = ["labels.js", "panel.js"]
+        asset_bodies = []
+        for name in assets:
+            require(f'src="/{name}"' in html, f"The local panel does not load {name}")
+            with opener.open(url + name, timeout=8) as response:
+                require("javascript" in response.headers.get_content_type(), f"Incorrect type for {name}")
+                asset_bodies.append(response.read().decode("utf-8"))
+        link = subprocess.run([*data, "panel-link"], check=True, stdout=subprocess.PIPE,
+                              timeout=40, **options).stdout.strip()
+        panel_token = link.removeprefix(url + "#token=")
+        require(re.fullmatch(r"[A-Za-z0-9_-]{24,128}", panel_token) is not None,
+                "The local panel has no access token")
+        profiles_request = Request(url + "api/profiles", headers={"X-Panel-Token": panel_token})
+        with opener.open(profiles_request, timeout=8) as response:
+            panel = json.load(response)
+        require(any(profile["label"] == TEST_LABEL for profile in panel["profiles"]),
+                "The local panel cannot read the persisted profile")
+        csrf_token = panel["csrf_token"]
+        require(isinstance(csrf_token, str) and len(csrf_token) >= 24, "The local panel has no CSRF token")
+        connection = subprocess.run([*data, "connection"], check=True, stdout=subprocess.PIPE,
+                                     timeout=40, **options)
+        gateway_token = json.loads(connection.stdout)["api_key"]
+        require(isinstance(gateway_token, str) and len(gateway_token) >= 24, "The local gateway has no bearer token")
+        shutdown = Request(url + "api/shutdown", data=b"{}", headers={
+            "Content-Type": "application/json", "Origin": url.rstrip("/"), "X-CSRF-Token": csrf_token,
+            "X-Panel-Token": panel_token,
+        })
+        with opener.open(shutdown, timeout=8) as response:
+            require(response.status == 200, "The local panel's Stop action failed")
+        require(server.wait(timeout=12) == 0, "Local server stopped with an error")
+        reader.join(timeout=3)
+        require(not reader.is_alive(), "The local server still has an open output stream")
+        static_and_public = [html, *asset_bodies, *output, added, profiles]
+        require(all(token not in value for token in [csrf_token, panel_token, gateway_token, TEST_KEY]
+                    for value in static_and_public), "A token or key appeared in static files or public output")
+        require(all(token not in json.dumps(panel) for token in [panel_token, gateway_token, TEST_KEY]),
+                "The local profiles endpoint exposed a credential")
+    finally:
+        if server.poll() is None:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(server.pid)], check=False,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                os.killpg(server.pid, signal.SIGKILL)
+            server.wait(timeout=12)
+        reader.join(timeout=3)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: python scripts/smoke_install.py COMMAND [ARG ...]")
+    executable = shutil.which(sys.argv[1])
+    if not executable:
+        raise SystemExit("The application executable was not found.")
+    with tempfile.TemporaryDirectory(prefix="codex pool smoke Ж ") as temporary:
+        check([str(Path(executable).resolve()), *sys.argv[2:]], Path(temporary))
+    print("Guide, profile persistence, local panel assets, and server shutdown passed.")

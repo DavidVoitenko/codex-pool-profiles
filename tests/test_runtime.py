@@ -1,0 +1,132 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from codex_pool_profiles.runtime import (
+    AlreadyRunning,
+    Connection,
+    healthy,
+    read_state,
+    server_lease,
+    write_state,
+)
+
+
+class RuntimeTests(unittest.TestCase):
+    def test_connection_state_requires_a_loopback_url_and_bounded_token(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            token = "a" * 43
+            for invalid in (
+                "http://example.org:6123/",
+                "http://127.0.0.1:65536/",
+                "http://127.0.0.1:6123/?q=1",
+            ):
+                write_state(data, Connection(invalid, token, token))
+                self.assertIsNone(read_state(data))
+            write_state(data, Connection("http://127.0.0.1:6123/", "incorrect", token))
+            self.assertIsNone(read_state(data))
+            write_state(data, Connection("http://127.0.0.1:6123/", token, token))
+            self.assertEqual(read_state(data), ("http://127.0.0.1:6123/", token, token))
+            if os.name == "posix":
+                self.assertEqual(
+                    (data / "connection.json").stat().st_mode & 0o777, 0o600
+                )
+
+    def test_server_lease_is_exclusive_in_one_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with (
+                server_lease(data),
+                self.assertRaises(AlreadyRunning),
+                server_lease(data),
+            ):
+                self.fail("second launch acquired the same state directory")
+            with server_lease(data):
+                self.assertTrue((data / "server.lock").is_file())
+
+    def test_static_health_without_proof_cannot_authorize_a_stale_endpoint(self):
+        seen = []
+
+        class OtherService(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"ok":true,"service":"codex-pool-profiles"}')
+
+            def log_message(self, *_):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), OtherService) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                connection = Connection(
+                    f"http://127.0.0.1:{server.server_port}/", "a" * 43, "b" * 43
+                )
+                self.assertFalse(healthy(connection))
+                self.assertEqual(seen, [None])
+            finally:
+                server.shutdown()
+                thread.join()
+
+    def test_public_cli_persists_profiles_and_reopens_the_same_local_server(self):
+        with tempfile.TemporaryDirectory(prefix="pool-Юникод ") as temporary:
+            command = [
+                sys.executable,
+                "-m",
+                "codex_pool_profiles",
+                "--data-dir",
+                temporary,
+            ]
+            subprocess.run(
+                command + ["add", "work", "--label", "Рабочий"],
+                check=True,
+                capture_output=True,
+                timeout=10,
+            )
+            entries = json.loads(
+                subprocess.check_output(command + ["list"], timeout=10)
+            )
+            self.assertEqual(entries[0]["label"], "Рабочий")
+            child = subprocess.Popen(
+                command + ["--port", "0", "serve"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            with child:
+                try:
+                    deadline = time.monotonic() + 10
+                    while (
+                        read_state(Path(temporary)) is None
+                        and child.poll() is None
+                        and time.monotonic() < deadline
+                    ):
+                        time.sleep(0.05)
+                    self.assertIsNotNone(
+                        read_state(Path(temporary)), "first launcher never became ready"
+                    )
+                    second = subprocess.check_output(
+                        command + ["--port", "0", "serve"], text=True, timeout=15
+                    ).strip()
+                    url = child.stdout.readline().strip()
+                    self.assertRegex(url, r"^http://127\.0\.0\.1:[0-9]+/$")
+                    self.assertEqual(second, url)
+                    credentials = json.loads(
+                        subprocess.check_output(command + ["connection"], timeout=10)
+                    )
+                    self.assertEqual(credentials["base_url"], url + "v1")
+                    self.assertEqual(len(credentials["api_key"]), 43)
+                    self.assertNotIn(credentials["api_key"], url)
+                finally:
+                    child.terminate()
+                    child.communicate(timeout=10)

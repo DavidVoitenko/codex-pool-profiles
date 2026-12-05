@@ -1,0 +1,10 @@
+main {
+  overflow-wrap: anywhere;
+}
+
+input,
+select,
+button {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}

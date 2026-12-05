@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Pool Profiles</title>
+  <link rel="stylesheet" href="/panel.css">
+  <script src="/labels.js" defer></script>
+  <script src="/panel.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1 data-label="title">Codex Pool Profiles</h1>
+    <p>
+      <label>
+        <span data-label="language">Language</span>
+        <select id="language"></select>
+      </label>
+    </p>
+
+    <h2 data-label="profilesTitle">Profiles</h2>
+    <div id="profiles"></div>
+
+    <h2 data-label="editTitle">Add or update a profile</h2>
+    <form id="profile-form">
+      <p><label><span data-label="identifier">Profile ID</span><br>
+        <input name="id" maxlength="40" autocapitalize="off" spellcheck="false" required>
+      </label></p>
+      <p><label><span data-label="label">Display name</span><br>
+        <input name="label" maxlength="120" required>
+      </label></p>
+      <p><label><span data-label="apiKeyEnv">API key environment variable (optional)</span><br>
+        <input name="api_key_env" maxlength="128" autocapitalize="off" spellcheck="false" aria-describedby="api-key-hint">
+      </label></p>
+      <p id="api-key-hint" data-label="apiKeyHint">Enter the variable name. Set its value in the terminal that starts the panel.</p>
+      <button data-label="save" type="submit" disabled>Save profile</button>
+    </form>
+
+    <h2 data-label="gatewayTitle">Local API gateway</h2>
+    <p data-label="gatewayHelp">Use the token file created by the CLI and send the token as a Bearer credential. Include the profile ID in the X-Codex-Pool-Profile header.</p>
+    <p><code id="gateway-url"></code></p>
+    <p id="session-key-hint" data-label="sessionKeyHelp">A session key applies to the selected profile until this server stops. Clearing it restores the profile’s environment variable setting.</p>
+    <form id="session-key-form" aria-describedby="session-key-hint">
+      <p><label><span data-label="sessionKeyProfile">Profile for session key</span><br>
+        <select id="session-key-profile" required></select>
+      </label></p>
+      <p><label><span data-label="sessionKey">Session API key</span><br>
+        <input id="session-key" type="password" maxlength="512" autocomplete="off" spellcheck="false" required>
+      </label></p>
+      <button id="store-key" data-label="storeKey" type="submit" disabled>Set session key</button>
+      <button id="clear-key" data-label="clearKey" type="button" disabled>Clear session key</button>
+    </form>
+
+    <p id="status" role="status"></p>
+    <button id="shutdown" data-label="shutdown" type="button" disabled>Stop local server</button>
+  </main>
+  <noscript>Enable JavaScript to manage profiles.</noscript>
+</body>
+</html>

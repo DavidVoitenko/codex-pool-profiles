@@ -1,0 +1,13 @@
+Codex Pool Profiles
+
+Öffne die portable App für dein Betriebssystem oder führe Folgendes aus:
+  codex-pool serve --open
+
+Erstelle ein Profil und wähle Anmelden, um den offiziellen Codex-Anmeldeablauf im Browser zu öffnen. Die installierte Codex-CLI verwaltet ihre eigenen Anmeldedaten. Jedes Profil hat ein eigenes lokales CODEX_HOME.
+
+Wähle für die API-Nutzung ein Profil aus und hinterlege einen Sitzungs-API-Schlüssel aus deinem OpenAI-Platform-Projekt. Du kannst das Profil auch mit dem Namen einer Umgebungsvariable konfigurieren, die den Schlüssel enthält. Führe Folgendes aus:
+  codex-pool connection
+
+Verwende in deinem API-Client den angezeigten lokalen Endpunkt und Bearer-Token und setze X-Codex-Pool-Profile auf die ID des ausgewählten Profils. Das Gateway unterstützt GET /v1/models und nicht gestreamtes POST /v1/responses. Die API-Nutzung wird dem ausgewählten Projekt bei OpenAI Platform in Rechnung gestellt.
+
+Installationsanleitung, API-Beispiele und Plattformhinweise findest du in README.txt.

@@ -1,0 +1,23 @@
+Codex Pool Profiles portable distribution
+
+The executable includes the CPython runtime and uses the PyInstaller
+bootloader. Python.txt contains the Python Software Foundation license and
+accompanying notices. PyInstaller.txt contains the bootloader exception and
+the upstream license information.
+
+Python documentation       https://docs.python.org/3.14/license.html
+PyInstaller license         https://pyinstaller.org/en/stable/license.html
+
+The Python runtime may incorporate or link to these components depending on
+which platform built the archive. The applicable upstream license texts are
+provided alongside this notice.
+
+OpenSSL                     https://openssl-library.org/source/license/
+Zstandard                   https://github.com/facebook/zstd
+Expat                       https://github.com/libexpat/libexpat
+liblzma (XZ Utils)           https://tukaani.org/xz/
+bzip2                       https://sourceware.org/bzip2/
+libffi                      https://sourceware.org/libffi/
+zlib                        https://zlib.net/
+zlib-ng                     https://github.com/zlib-ng/zlib-ng
+SQLite (public domain)      https://sqlite.org/copyright.html

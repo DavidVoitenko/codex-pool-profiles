@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codex-pool-profiles"
+dynamic = ["version"]
+description = "Local profiles for the official Codex CLI and OpenAI API projects"
+readme = "README.txt"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Davyd Voitenko"}]
+
+[project.scripts]
+codex-pool = "codex_pool_profiles.cli:main"
+
+[project.urls]
+Repository = "https://github.com/DavidVoitenko/codex-pool-profiles"
+Issues = "https://github.com/DavidVoitenko/codex-pool-profiles/issues"
+
+[tool.setuptools.dynamic]
+version = {attr = "codex_pool_profiles.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"codex_pool_profiles.web" = ["*.html", "*.js", "*.css"]
+"codex_pool_profiles.guides" = ["*.txt"]

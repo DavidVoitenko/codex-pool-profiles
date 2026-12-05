@@ -1,0 +1,5 @@
+include Start.cmd Start.command Start.sh
+recursive-include tests *.py
+recursive-include scripts *.py *.txt
+
+recursive-include examples *.json

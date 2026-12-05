@@ -1,0 +1,87 @@
+CODEX POOL PROFILES
+===================
+
+A local desktop manager for your Codex CLI and OpenAI API project profiles.
+It is an independent project. OpenAI operates the official Codex client and API.
+
+Open the app
+------------
+Download the archive for your operating system and CPU from GitHub Releases,
+extract it, and open the codex-pool executable. On macOS you can open
+Start.command from the extracted archive. A graphical session opens your default
+browser. If the browser does not open, use codex-pool panel-link in the same
+profile directory to get a private browser URL. Keep that link on this device.
+The panel and profile database work without a provider account.
+
+For the source build, use Python 3.11 or later in a virtual environment:
+
+  git clone https://github.com/DavidVoitenko/codex-pool-profiles.git
+  cd codex-pool-profiles
+  python -m pip install .
+  codex-pool serve --open
+
+The source launchers are Start.cmd (Windows), Start.command (macOS), and
+Start.sh (Linux). On Linux you can run ./Start.sh in a terminal if the file
+manager does not launch scripts on click. Portable binaries are provided
+without a Windows publisher signature or Apple notarization. Follow local OS
+rules for running downloaded software.
+
+Codex sign-in and interactive use
+---------------------------------
+Install the official Codex CLI from https://learn.chatgpt.com/docs/cli before
+using Sign in. Create a profile and choose Sign in to open its official browser
+flow. Codex stores credentials for its separate CODEX_HOME through the system
+keyring. Availability depends on the system keyring and installed CLI. Check
+sign-in status after completing the flow.
+
+Use these commands for an interactive terminal profile:
+
+  codex-pool add personal --label Personal
+  codex-pool login personal
+  codex-pool status personal
+  codex-pool run personal
+
+If `codex` on PATH points to a different tool, start with --codex-path pointing
+to the official executable. The app can also take that path from CODEX_POOL_CLI.
+The --device-auth option uses the official device flow from an interactive
+terminal, subject to your account or organization settings.
+
+Connect an API client
+---------------------
+A ChatGPT sign-in and an OpenAI Platform project API key are separate. Set a
+session key in the panel for the chosen profile, or configure the name of an
+environment variable that contains its project key. A session key stays in
+memory until it is cleared or the server stops. API client authentication uses
+a separate local bearer token.
+
+  codex-pool connection
+
+Use the returned base_url and api_key in your local client. Every request needs
+X-Codex-Pool-Profile with a profile ID you chose. With your current port and
+local token, list available models:
+
+  curl http://127.0.0.1:PORT/v1/models -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: personal"
+
+Choose a model from that response and replace the example model ID before a
+Responses API request. This request may incur OpenAI Platform charges:
+
+  curl http://127.0.0.1:PORT/v1/responses -H "Authorization: Bearer LOCAL_TOKEN" -H "X-Codex-Pool-Profile: personal" -H "Content-Type: application/json" --data-binary @examples/response.json
+
+In Windows PowerShell, use curl.exe for these examples. The gateway returns
+non-streaming JSON, forwards errors such as 429 for the selected project, and
+keeps the selection for the complete request. Authorization is for a trusted
+local client. Keep the token and local endpoint on this device. The default
+profile directory belongs to this application and can be overridden with
+--data-dir. Stop the panel from the browser or with Ctrl+C in its terminal.
+
+Languages and checks
+--------------------
+Run codex-pool guide ru to read the Russian quick start. The panel and quick
+starts support en, ru, uk, es, pt, de, fr, it, pl, nl, sv, tr, hi, fil, and id.
+Run python -m unittest discover -s tests for offline tests.
+
+OpenAI service terms: https://openai.com/policies/services-agreement/
+Codex sign-in: https://learn.chatgpt.com/docs/auth
+API keys: https://developers.openai.com/api/docs/guides/api-keys
+
+MIT license. Published by Davyd Voitenko.
