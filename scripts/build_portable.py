@@ -8,10 +8,10 @@ import subprocess
 import sys
 import sysconfig
 import tarfile
-import tempfile
 from pathlib import Path
 
 from checksum import write_checksum
+from smoke_install import temporary_workspace
 
 PROJECT = Path(__file__).resolve().parents[1]
 DISPLAY_NAME = "Codex Pool Profiles"
@@ -96,8 +96,7 @@ def build(output: Path, expected_platform: str | None) -> Path:
         "examples/response.json": PROJECT / "examples" / "response.json",
     }
     assets = PROJECT / "scripts" / "assets"
-    with tempfile.TemporaryDirectory(prefix="codex-pool-build-") as temporary:
-        workspace = Path(temporary)
+    with temporary_workspace("codex-pool-build-") as workspace:
         distribution = workspace / "dist"
         smoke_dir = workspace / "portable check Ж"
         smoke_dir.mkdir()

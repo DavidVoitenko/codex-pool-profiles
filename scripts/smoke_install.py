@@ -11,12 +11,31 @@ import sys
 import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
 URL_PATTERN = re.compile(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/")
 TEST_LABEL = "Portable check Ж"
 TEST_KEY = "packaging-smoke-test-provider-key"
+
+
+@contextmanager
+def temporary_workspace(prefix: str):
+    directory = tempfile.TemporaryDirectory(prefix=prefix)
+    try:
+        yield Path(directory.name)
+    finally:
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                directory.cleanup()
+                break
+            except PermissionError:
+                # The Windows one-file bootloader can outlive the stopped HTTP server.
+                if os.name != "nt" or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
 
 
 def require(condition: bool, message: str) -> None:
@@ -214,7 +233,7 @@ if __name__ == "__main__":
     executable = shutil.which(args.command[0])
     if not executable:
         raise SystemExit("The application executable was not found.")
-    with tempfile.TemporaryDirectory(prefix="codex pool smoke Ж ") as temporary:
+    with temporary_workspace("codex pool smoke Ж ") as workspace:
         command = [str(Path(executable).absolute()), *args.command[1:]]
-        check(command, Path(temporary), args.default_launch, args.desktop_launch)
+        check(command, workspace, args.default_launch, args.desktop_launch)
     print("Guide, profile persistence, local panel assets, startup, and shutdown passed.")
