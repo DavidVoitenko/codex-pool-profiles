@@ -108,11 +108,12 @@ class CodexCLITests(unittest.TestCase):
         self.addCleanup(pending.stop)
         self.command = [str(self.executable), "-c", 'cli_auth_credentials_store="keyring"']
 
-    def test_interactive_run_keeps_directory_and_credentials_out_of_command(self):
+    def test_interactive_run_isolates_profile_storage_and_credentials(self):
         project = self.root / "project & another name"
         project.mkdir()
         parent_environment = {
             "CODEX_HOME": str(self.root / "other home"),
+            "CODEX_SQLITE_HOME": str(self.root / "shared databases"),
             "OPENAI_API_KEY": "synthetic",
             "CODEX_API_KEY": "synthetic",
             "CODEX_ACCESS_TOKEN": "synthetic",

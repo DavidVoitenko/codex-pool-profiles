@@ -91,3 +91,6 @@ Codex sign-in: https://learn.chatgpt.com/docs/auth
 API keys: https://developers.openai.com/api/docs/guides/api-keys
 
 MIT license. Published by Davyd Voitenko.
+
+The GitHub Actions python-source artifact is the distribution tarball. Its
+filesystem ownership and timestamps are normalized before upload.

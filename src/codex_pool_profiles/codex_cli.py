@@ -18,7 +18,7 @@ _BUSY = 75
 _MISSING_EXECUTABLE = 127
 _MACOS_HOMEBREW_CODEX = ("/opt/homebrew/bin/codex", "/usr/local/bin/codex")
 
-_INHERITED_AUTH_VARS = frozenset(
+_EXCLUDED_PROFILE_VARS = frozenset(
     {
         "CHATGPT_ACCESS_TOKEN",
         "CODEX_ACCESS_TOKEN",
@@ -27,6 +27,8 @@ _INHERITED_AUTH_VARS = frozenset(
         "CODEX_EXEC_SERVER_NOISE_AUTH_TOKEN",
         "CODEX_HOME",
         "CODEX_PERSONAL_ACCESS_TOKEN",
+        # Keep the CLI state databases under the selected CODEX_HOME.
+        "CODEX_SQLITE_HOME",
         "OPENAI_ACCESS_TOKEN",
         "OPENAI_API_KEY",
         "OPENAI_FEDERATION_RULE_ID",
@@ -107,7 +109,7 @@ def _profile_environment(home: Path, executable: str) -> dict[str, str]:
     env = {
         key: value
         for key, value in os.environ.items()
-        if key.upper() not in _INHERITED_AUTH_VARS
+        if key.upper() not in _EXCLUDED_PROFILE_VARS
         and not value.lstrip().startswith("sk-")
     }
     env["CODEX_HOME"] = str(home)
