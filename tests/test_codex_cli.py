@@ -3,9 +3,66 @@ import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
+from codex_pool_profiles import codex_cli
 from codex_pool_profiles.codex_cli import CodexCLI
+
+
+class CLIPathTests(unittest.TestCase):
+    def test_macos_checks_homebrew_in_architecture_order_before_path(self):
+        silicon = "/opt/homebrew/bin/codex"
+        intel = "/usr/local/bin/codex"
+        path_fallback = "/project/tools/codex"
+        cases = (
+            ("arm64", {silicon: silicon, intel: intel}, silicon, [call(silicon)]),
+            ("x86_64", {silicon: silicon, intel: intel}, intel, [call(intel)]),
+            ("arm64", {intel: intel}, intel, [call(silicon), call(intel)]),
+            ("x86_64", {silicon: silicon}, silicon, [call(intel), call(silicon)]),
+            ("arm64", {}, path_fallback, [call(silicon), call(intel), call("codex")]),
+        )
+        for arch, installations, expected, calls in cases:
+            with (
+                self.subTest(arch=arch, installations=installations),
+                patch.object(codex_cli.sys, "platform", "darwin"),
+                patch.object(codex_cli.platform, "machine", return_value=arch),
+                patch.object(codex_cli.shutil, "which", side_effect={
+                    **installations, "codex": path_fallback
+                }.get) as which,
+            ):
+                self.assertEqual(codex_cli._find_executable(None), expected)
+                self.assertEqual(which.call_args_list, calls)
+
+    def test_explicit_macos_path_never_falls_back(self):
+        explicit = "my-codex"
+        for found in ("/other/bin/codex", None):
+            with (
+                self.subTest(found=found),
+                patch.object(codex_cli.sys, "platform", "darwin"),
+                patch.object(codex_cli.shutil, "which", return_value=found) as which,
+            ):
+                self.assertEqual(codex_cli._find_executable(explicit), found)
+                which.assert_called_once_with(explicit)
+
+    def test_linux_default_keeps_path_lookup(self):
+        with (
+            patch.object(codex_cli.sys, "platform", "linux"),
+            patch.object(codex_cli.shutil, "which", return_value="/bin/codex") as which,
+        ):
+            self.assertEqual(codex_cli._find_executable(None), "/bin/codex")
+            which.assert_called_once_with("codex")
+
+    def test_homebrew_launcher_gets_homebrew_bin_with_finder_path(self):
+        homebrew = "/opt/homebrew/bin/codex"
+        bin_dir = str(Path(homebrew).parent)
+        finder_path = os.pathsep.join(("/usr/bin", "/bin", "/usr/sbin", "/sbin"))
+        with (
+            patch.object(codex_cli.sys, "platform", "darwin"),
+            patch.dict(os.environ, {"PATH": finder_path}, clear=True),
+        ):
+            env = codex_cli._profile_environment(Path("fixture-home"), homebrew)
+            self.assertEqual(env["PATH"], os.pathsep.join((bin_dir, finder_path)))
+            self.assertEqual(os.environ["PATH"], finder_path)
 
 
 class CodexCLITests(unittest.TestCase):

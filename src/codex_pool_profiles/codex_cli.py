@@ -15,6 +15,7 @@ _COMMAND_TIMEOUT = 10
 _BROWSER_LOGIN_TIMEOUT = 600
 _BUSY = 75
 _MISSING_EXECUTABLE = 127
+_MACOS_HOMEBREW_CODEX = ("/opt/homebrew/bin/codex", "/usr/local/bin/codex")
 
 _INHERITED_AUTH_VARS = frozenset(
     {
@@ -34,8 +35,22 @@ _INHERITED_AUTH_VARS = frozenset(
 )
 
 
+def _find_executable(path: str | None) -> str | None:
+    if path is not None:
+        return shutil.which(os.path.expanduser(path))
+    if sys.platform == "darwin":
+        candidates = _MACOS_HOMEBREW_CODEX
+        if platform.machine().lower() not in {"arm64", "aarch64"}:
+            candidates = candidates[::-1]
+        for candidate in candidates:
+            found = shutil.which(candidate)
+            if found:
+                return found
+    return shutil.which("codex")
+
+
 def _cli_command(path: str | None) -> tuple[str, ...]:
-    found = shutil.which(os.path.expanduser(path) if path is not None else "codex")
+    found = _find_executable(path)
     if not found:
         return ()
 
@@ -73,7 +88,7 @@ def _cli_command(path: str | None) -> tuple[str, ...]:
     return ()
 
 
-def _profile_environment(home: Path) -> dict[str, str]:
+def _profile_environment(home: Path, executable: str) -> dict[str, str]:
     env = {
         key: value
         for key, value in os.environ.items()
@@ -81,6 +96,12 @@ def _profile_environment(home: Path) -> dict[str, str]:
         and not value.lstrip().startswith("sk-")
     }
     env["CODEX_HOME"] = str(home)
+    if sys.platform == "darwin" and executable in _MACOS_HOMEBREW_CODEX:
+        # The npm launcher uses /usr/bin/env node. Finder's PATH may omit Homebrew.
+        bin_dir = str(Path(executable).parent)
+        path = env.get("PATH", os.defpath)
+        if bin_dir not in path.split(os.pathsep):
+            env["PATH"] = os.pathsep.join((bin_dir, path)) if path else bin_dir
     restore_external_library_path(env)
     return env
 
@@ -141,7 +162,7 @@ class CodexCLI:
             try:
                 process = subprocess.Popen(
                     args,
-                    env=_profile_environment(home),
+                    env=_profile_environment(home, self._command[0]),
                     cwd=home,
                     stdin=stdio,
                     stdout=stdio,
@@ -177,7 +198,7 @@ class CodexCLI:
         try:
             result = subprocess.run(
                 self._args("login", "status"),
-                env=_profile_environment(home),
+                env=_profile_environment(home, self._command[0]),
                 cwd=home,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -208,7 +229,7 @@ class CodexCLI:
             try:
                 return subprocess.run(
                     self._args("logout"),
-                    env=_profile_environment(home),
+                    env=_profile_environment(home, self._command[0]),
                     cwd=home,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
@@ -227,7 +248,7 @@ class CodexCLI:
         try:
             return subprocess.run(
                 self._args(),
-                env=_profile_environment(home.resolve()),
+                env=_profile_environment(home.resolve(), self._command[0]),
                 cwd=directory,
             ).returncode
         except FileNotFoundError:

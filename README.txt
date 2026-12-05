@@ -41,8 +41,8 @@ Use these commands for an interactive terminal profile:
   codex-pool status personal
   codex-pool run personal
 
-If `codex` on PATH points to a different tool, start with --codex-path pointing
-to the official executable. The app can also take that path from CODEX_POOL_CLI.
+On macOS the app checks standard Homebrew locations, then PATH. To select a
+different official executable, start with --codex-path pointing to it. The app can also take that path from CODEX_POOL_CLI.
 The --device-auth option uses the official device flow from an interactive
 terminal, subject to your account or organization settings.
 
